@@ -110,6 +110,10 @@ body[data-view=player] #vPlayer{visibility:visible;pointer-events:auto}
 .rows li:first-child{border-top:0}
 .rows .t{flex:1;min-width:0;font-size:.95rem;overflow-wrap:anywhere}
 .rows .ic{flex:none}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;letter-spacing:.06em;background:#F3ECDF;border-radius:10px;padding:12px;margin:0 0 14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.msg{min-height:1.3em;margin:10px 0 0;font-size:.92rem;color:var(--soft)}
+.msg.err{color:#C2362F;font-weight:600}.msg.ok{color:#1B8A70;font-weight:600}
+.btn.sure{background:#C2362F;color:#fff;border-color:#C2362F}
 .note{font-size:.88rem;color:var(--soft);line-height:1.45;margin:10px 0 14px}
 #list{list-style:none;margin:0;padding:0}
 #list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
@@ -199,6 +203,27 @@ details p{margin:10px 0 0}
       <ul id="list"></ul>
     </section>
 
+    <section class="box" id="syncBox" hidden>
+      <h2>Sincronizar aparelhos</h2>
+      <div id="syncOff">
+        <p class="note">Deixa a mesma lista em todos os aparelhos. Crie um código aqui e cole no outro aparelho, ou cole aqui o código criado no outro.</p>
+        <button class="btn" id="syncCreate">Criar código</button>
+        <div class="addrow" style="margin-top:12px">
+          <input id="syncCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Código de outro aparelho" aria-label="Código de outro aparelho">
+          <button class="btn alt" id="syncJoin">Conectar</button>
+        </div>
+      </div>
+      <div id="syncOn" hidden>
+        <p class="note">Este aparelho está sincronizado. Para ligar outro, cole este código na área dos pais dele:</p>
+        <p id="syncShow" class="code"></p>
+        <div class="btns">
+          <button class="btn" id="syncShare">Enviar código</button>
+          <button class="btn alt" id="syncLeave">Desconectar</button>
+        </div>
+      </div>
+      <p id="syncMsg" class="msg" role="status"></p>
+    </section>
+
     <section class="box">
       <h2>Opções</h2>
       <label class="opt"><input type="checkbox" id="autoNext"> Ao terminar um vídeo, tocar o próximo da lista</label>
@@ -231,13 +256,80 @@ const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const S = (() => {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
-    if (o && Array.isArray(o.videos)) return Object.assign({ pin: null, autoNext: true, lists: [] }, o);
+    if (o && Array.isArray(o.videos)) return Object.assign({ pin: null, autoNext: true, lists: [], sync: null }, o);
   } catch {}
-  return { pin: null, videos: [], autoNext: true, lists: [] };
+  return { pin: null, videos: [], autoNext: true, lists: [], sync: null };
 })();
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const store = () => localStorage.setItem(KEY, JSON.stringify(S));
+const save = () => { if (S.sync) S.dirty = true; store(); queuePush(); };
 const visible = () => S.videos.filter(v => !v.bad);
 const show = name => { document.body.dataset.view = name; };
+function rerender() {
+  const v = document.body.dataset.view;
+  if (v === 'grid') renderGrid(); else if (v === 'parents') renderParents();
+}
+
+/* ---------- sincronização entre aparelhos ----------
+   A lista (vídeos + playlists) fica num banco online, numa pasta com o nome do código da família.
+   O PIN e as opções nunca saem do aparelho. */
+const DB_URL = 'https://cantinho-42f48-default-rtdb.firebaseio.com';   // Firebase Realtime Database; vazio = sincronização desligada
+const syncUrl = code => `${DB_URL}/listas/${code}.json`;
+let lastDoc = null, pushT = null, pullP = null, boot = Promise.resolve();
+const docOf = () => JSON.stringify({
+  videos: S.videos.map(({ id, title, list }) => list ? { id, title, list } : { id, title }),
+  lists: S.lists.map(({ id, title, skip }) => ({ id, title, skip: skip || [] }))
+});
+function queuePush() { if (!DB_URL || !S.sync) return; clearTimeout(pushT); pushT = setTimeout(push, 700); }
+async function push() {
+  if (!DB_URL || !S.sync) return false;
+  const d = docOf();
+  if (d === lastDoc) { if (S.dirty) { S.dirty = false; store(); } return true; }
+  try {
+    const r = await fetch(syncUrl(S.sync), { method: 'PUT', body: JSON.stringify({ t: Date.now(), doc: JSON.parse(d) }) });
+    if (r.ok) { lastDoc = d; if (docOf() === d) { S.dirty = false; store(); } return true; }
+  } catch {}
+  return false;
+}
+/* O banco não guarda listas vazias, por isso tudo aqui tem valor padrão. */
+function applyDoc(doc, merge) {
+  const bad = new Set(S.videos.filter(v => v.bad).map(v => v.id));
+  const rv = (doc.videos || []).filter(v => v && /^[\w-]{11}$/.test(v.id)).map(v => {
+    const x = { id: v.id, title: String(v.title || 'Vídeo').slice(0, 200) };
+    if (v.list) x.list = v.list; if (bad.has(v.id)) x.bad = true; return x;
+  });
+  const rl = (doc.lists || []).filter(l => l && /^[\w-]{10,}$/.test(l.id)).map(l => (
+    { id: l.id, title: String(l.title || 'Playlist').slice(0, 200), skip: (l.skip || []).filter(x => /^[\w-]{11}$/.test(x)) }));
+  if (merge) {   // junta o que só existe neste aparelho
+    for (const v of S.videos) if (!rv.some(x => x.id === v.id)) rv.push(v);
+    for (const l of S.lists) if (!rl.some(x => x.id === l.id)) rl.push(l);
+  }
+  S.videos = rv; S.lists = rl;
+}
+/* Busca a lista online. 'ok' | 'empty' (código sem lista) | null (sem rede ou não sincronizado). */
+function pull() {
+  if (!DB_URL || !S.sync) return Promise.resolve(null);
+  if (pullP) return pullP;
+  pullP = (async () => {
+    try {
+      const r = await fetch(syncUrl(S.sync));
+      if (!r.ok) return null;
+      const o = await r.json();
+      if (!o) return 'empty';
+      const before = docOf(), merge = !!S.dirty;   // mudanças feitas sem internet não são perdidas
+      applyDoc(o.doc || {}, merge);
+      if (merge) queuePush(); else lastDoc = docOf();
+      store();
+      if (docOf() !== before) rerender();
+      return 'ok';
+    } catch { return null; }
+  })().finally(() => { pullP = null; });
+  return pullP;
+}
+function newCode() {
+  const abc = 'abcdefghjkmnpqrstuvwxyz23456789', a = crypto.getRandomValues(new Uint8Array(24));
+  return [...a].map(n => abc[n % abc.length]).join('');
+}
+const cleanCode = s => { const m = String(s || '').toLowerCase().match(/[a-z0-9]{20,40}/); return m ? m[0] : null; };
 
 /* ---------- grade ---------- */
 function renderGrid() {
@@ -264,7 +356,7 @@ window.onYouTubeIframeAPIReady = () => {
     host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
     playerVars: { controls: 0, rel: 0, fs: 0, disablekb: 1, playsinline: 1, iv_load_policy: 3, origin: location.origin },
     events: {
-      onReady: () => { ready = true; if (pending) { const id = pending; pending = null; play(id); } else syncAll(); },
+      onReady: () => { ready = true; if (pending) { const id = pending; pending = null; play(id); } else boot.then(() => syncAll()); },
       onStateChange, onError
     }
   });
@@ -334,7 +426,7 @@ $('#resume').addEventListener('click', () => { setState('playing'); player.playV
 $('#home').addEventListener('click', goHome);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && current && pv.dataset.state === 'playing') { player.pauseVideo(); setState('paused'); }
-  if (!document.hidden && document.body.dataset.view === 'grid' && Date.now() - lastSync > 120000) syncAll();
+  if (!document.hidden && document.body.dataset.view === 'grid' && Date.now() - lastSync > 120000) { lastSync = Date.now(); pull().then(() => syncAll()); }
 });
 
 /* Testa se o vídeo aceita tocar fora do YouTube. true / false / null (não deu para saber). */
@@ -402,12 +494,58 @@ const ICON = {
   del: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
 };
 function say(text, kind) { const m = $('#addMsg'); m.textContent = text; m.className = kind || ''; }
-function openParents(msg) { renderParents(); say(msg || '', msg ? 'ok' : ''); show('parents'); }
+function openParents(msg) { renderParents(); say(msg || '', msg ? 'ok' : ''); show('parents'); pull(); }
+
+function saySync(text, kind) { const m = $('#syncMsg'); m.textContent = text; m.className = 'msg ' + (kind || ''); }
+function renderSync() {
+  $('#syncBox').hidden = !DB_URL;
+  $('#syncOff').hidden = !!S.sync; $('#syncOn').hidden = !S.sync;
+  $('#syncShow').textContent = S.sync || '';
+}
+$('#syncCreate').addEventListener('click', async e => {
+  const b = e.currentTarget; b.disabled = true; saySync('Criando o código…');
+  S.sync = newCode(); lastDoc = null;
+  if (await push()) { store(); renderSync(); saySync('Pronto. Agora cole este código no outro aparelho.', 'ok'); }
+  else { S.sync = null; S.dirty = false; store(); saySync('Não consegui criar o código. Confira a internet e tente de novo.', 'err'); }
+  b.disabled = false;
+});
+$('#syncJoin').addEventListener('click', async e => {
+  const code = cleanCode($('#syncCode').value);
+  if (!code) return saySync('Esse código não parece certo. Copie o código inteiro do outro aparelho.', 'err');
+  const b = e.currentTarget; b.disabled = true; saySync('Conectando…');
+  try {
+    const r = await fetch(syncUrl(code));
+    const o = r.ok ? await r.json() : null;
+    if (!o) return saySync(r.ok ? 'Não encontrei nenhuma lista com esse código.' : 'Não consegui conectar. Confira a internet e tente de novo.', 'err');
+    S.sync = code; applyDoc(o.doc || {}, true); lastDoc = null; S.dirty = true; store();
+    await push();
+    $('#syncCode').value = ''; renderParents();
+    saySync('Aparelhos ligados. A lista agora é a mesma nos dois.', 'ok');
+  } catch { saySync('Não consegui conectar. Confira a internet e tente de novo.', 'err'); }
+  finally { b.disabled = false; }
+});
+$('#syncShare').addEventListener('click', async () => {
+  try {
+    if (navigator.share) await navigator.share({ text: S.sync });
+    else { await navigator.clipboard.writeText(S.sync); saySync('Código copiado.', 'ok'); }
+  } catch {}
+});
+$('#syncLeave').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!b.classList.contains('sure')) {
+    b.classList.add('sure'); b.textContent = 'Desconectar mesmo?';
+    setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Desconectar'; }, 3000);
+    return;
+  }
+  b.classList.remove('sure'); b.textContent = 'Desconectar';
+  S.sync = null; S.dirty = false; lastDoc = null; store(); renderSync();
+  saySync('Este aparelho não está mais sincronizado. A lista continua aqui.');
+});
 
 function renderParents() {
   $('#autoNext').checked = !!S.autoNext;
   $('#count').textContent = S.videos.length;
-  renderLists();
+  renderLists(); renderSync();
   const ul = $('#list'); ul.replaceChildren();
   S.videos.forEach((v, i) => {
     const li = document.createElement('li');
@@ -647,6 +785,7 @@ $('#file').addEventListener('change', async e => {
 
 /* ---------- início ---------- */
 renderGrid();
+boot = pull();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
