@@ -21,6 +21,7 @@ body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
 input{font:inherit;user-select:text;-webkit-user-select:text}
 [hidden]{display:none!important}
+#ver{position:fixed;left:calc(4px + env(safe-area-inset-left));bottom:calc(3px + env(safe-area-inset-bottom));z-index:4;font-size:10px;line-height:1;color:var(--soft);opacity:.7;pointer-events:none}
 
 .view{position:fixed;inset:0;display:none;overflow-y:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body[data-view=grid] #vGrid,body[data-view=gate] #vGate,body[data-view=parents] #vParents{display:block}
@@ -245,9 +246,13 @@ details p{margin:10px 0 0}
   </div>
 </div>
 
+<div id="ver" aria-label="Versão do aplicativo"></div>
+
 <script>
 (() => {
 'use strict';
+const VERSION = '1.5';   // aumentar a cada publicação
+document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
 const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
