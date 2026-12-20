@@ -173,9 +173,9 @@ details p{margin:10px 0 0}
     <header><h1>Área dos pais</h1><button class="btn" id="exitParents">Voltar aos vídeos</button></header>
 
     <section class="box">
-      <h2>Adicionar vídeo</h2>
+      <h2>Adicionar vídeo ou playlist</h2>
       <div class="addrow">
-        <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole aqui o link do YouTube" aria-label="Link do YouTube">
+        <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Link de um vídeo ou de uma playlist" aria-label="Link do YouTube (vídeo ou playlist)">
         <button class="btn" id="add">Adicionar</button>
       </div>
       <p id="addMsg" role="status"></p>
@@ -442,7 +442,59 @@ async function fetchInfo(id) {
   return {};
 }
 
+/* Link de playlist (youtube.com/playlist?list=...) → id da playlist. */
+function parseList(s) {
+  s = (s || '').trim();
+  try {
+    const u = new URL(/^https?:/i.test(s) ? s : 'https://' + s);
+    const h = u.hostname.replace(/^(www|m|music)\./, ''), l = u.searchParams.get('list');
+    return h === 'youtube.com' && u.pathname === '/playlist' && l && /^[\w-]{10,}$/.test(l) ? l : null;
+  } catch { return null; }
+}
+
+/* Pede ao player a lista de vídeos da playlist (até 200). null = não conseguiu. */
+function fetchPlaylist(listId) {
+  if (!ready) return Promise.resolve(null);
+  return new Promise(res => {
+    let n = 0;
+    const fin = v => { clearInterval(t); check = null; try { player.stopVideo(); } catch {} res(v); };
+    const t = setInterval(() => {
+      const p = player.getPlaylist();
+      if (p && p.length) fin(p.slice()); else if (++n > 40) fin(null);
+    }, 250);
+    check = { done() {} };   // segura os eventos do player enquanto a playlist carrega
+    player.cuePlaylist({ listType: 'playlist', list: listId });
+  });
+}
+
+async function addPlaylist(listId) {
+  const btn = $('#add'); btn.disabled = true; say('Buscando os vídeos da playlist…');
+  try {
+    const ids = await fetchPlaylist(listId);
+    if (!ids) return say('Não consegui abrir essa playlist. Confira se ela é pública ou "não listada".', 'err');
+    const fresh = [...new Set(ids)].filter(id => /^[\w-]{11}$/.test(id) && !S.videos.some(v => v.id === id));
+    const had = ids.length - fresh.length;
+    let added = 0, skipped = 0, done = 0;
+    for (let i = 0; i < fresh.length; i += 6) {
+      const part = fresh.slice(i, i + 6);
+      const infos = await Promise.all(part.map(fetchInfo));
+      part.forEach((id, k) => {
+        if (infos[k].missing || infos[k].blocked) { skipped++; return; }
+        S.videos.push({ id, title: infos[k].title || 'Vídeo' }); added++;
+      });
+      done += part.length; say(`Conferindo os vídeos… ${done} de ${fresh.length}`);
+    }
+    save(); $('#link').value = ''; renderParents();
+    const bits = [`${added} vídeo(s) adicionado(s)`];
+    if (had) bits.push(`${had} já estavam na lista`);
+    if (skipped) bits.push(`${skipped} ignorado(s) (privados, removidos ou bloqueados)`);
+    say(bits.join(' · ') + '.', added ? 'ok' : '');
+  } finally { btn.disabled = false; }
+}
+
 async function addVideo() {
+  const list = parseList($('#link').value);
+  if (list) return addPlaylist(list);
   const id = parseId($('#link').value);
   if (!id) return say('Não reconheci esse link. Copie o link do vídeo no YouTube (Compartilhar → Copiar link).', 'err');
   if (S.videos.some(v => v.id === id)) return say('Esse vídeo já está na lista.', 'err');
