@@ -251,7 +251,7 @@ details p{margin:10px 0 0}
 <script>
 (() => {
 'use strict';
-const VERSION = '1.7';   // aumentar a cada publicação
+const VERSION = '1.8';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -265,7 +265,15 @@ const S = (() => {
   } catch {}
   return { pin: null, videos: [], autoNext: true, lists: [], sync: null };
 })();
-const store = () => localStorage.setItem(KEY, JSON.stringify(S));
+// Trava final contra repetidos: cada vídeo e cada playlist só entra uma vez, venha de onde vier.
+function uniq() {
+  for (const k of ['videos', 'lists']) {
+    const seen = new Set();
+    S[k] = (S[k] || []).filter(x => x && x.id && !seen.has(x.id) && seen.add(x.id));
+  }
+}
+uniq();
+const store = () => { uniq(); localStorage.setItem(KEY, JSON.stringify(S)); };
 const save = () => { if (S.sync) S.dirty = true; store(); queuePush(); };
 const visible = () => S.videos.filter(v => !v.bad);
 const show = name => { document.body.dataset.view = name; };
@@ -308,7 +316,7 @@ function applyDoc(doc, merge) {
     for (const v of S.videos) if (!rv.some(x => x.id === v.id)) rv.push(v);
     for (const l of S.lists) if (!rl.some(x => x.id === l.id)) rl.push(l);
   }
-  S.videos = rv; S.lists = rl;
+  S.videos = rv; S.lists = rl; uniq();
 }
 /* Busca a lista online. 'ok' | 'empty' (código sem lista) | null (sem rede ou não sincronizado). */
 function pull() {
@@ -767,6 +775,7 @@ async function addVideo() {
     if (info.missing) return say('Vídeo não encontrado. Confira se o link está certo e se o vídeo é público.', 'err');
     const ok = info.blocked ? false : await checkEmbed(id);
     if (ok === false) return say('Esse vídeo não permite tocar fora do YouTube. Escolha outro.', 'err');
+    if (S.videos.some(v => v.id === id)) return say('Esse vídeo já está na lista.', 'err');
     S.videos.push({ id, title: info.title || 'Vídeo' }); save();
     $('#link').value = ''; renderParents(); say('Vídeo adicionado.', 'ok');
   } finally { btn.disabled = false; }
