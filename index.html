@@ -50,7 +50,7 @@ body[data-view=grid] #vGrid,body[data-view=gate] #vGate,body[data-view=parents] 
 #empty b{display:block;color:var(--ink);font-size:1.25rem;margin-bottom:8px}
 
 /* ---------- player ---------- */
-#vPlayer{position:fixed;inset:0;background:#000;visibility:hidden;pointer-events:none;z-index:5}
+#vPlayer{position:fixed;inset:0;background:#000;visibility:hidden;pointer-events:none;z-index:5;touch-action:none}
 body[data-view=player] #vPlayer{visibility:visible;pointer-events:auto}
 #stage{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);aspect-ratio:16/9}
 #stage iframe{width:100%;height:100%;border:0;display:block}
@@ -251,7 +251,7 @@ details p{margin:10px 0 0}
 <script>
 (() => {
 'use strict';
-const VERSION = '1.5';   // aumentar a cada publicação
+const VERSION = '1.6';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -422,6 +422,23 @@ function goHome() {
   try { player && player.stopVideo(); } catch {}
   renderGrid(); show('grid');
 }
+
+// Deslizar para cima = próximo vídeo; para baixo = anterior (como ela já faz no YouTube).
+function skip(dir) {
+  const list = visible(); if (list.length < 2) return;
+  const i = list.findIndex(v => v.id === current);
+  play(list[(i + dir + list.length) % list.length].id);
+}
+let swipe = null, swipedAt = 0;
+pv.addEventListener('pointerdown', e => { swipe = {x: e.clientX, y: e.clientY}; });
+pv.addEventListener('pointercancel', () => { swipe = null; });
+pv.addEventListener('pointerup', e => {
+  if (!swipe || !current) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
+  if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
+  swipedAt = Date.now(); skip(dy < 0 ? 1 : -1);
+});
+pv.addEventListener('click', e => { if (Date.now() - swipedAt < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 $('#shield').addEventListener('click', () => {
   if (pv.dataset.state !== 'playing') return;
