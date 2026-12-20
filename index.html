@@ -105,6 +105,12 @@ body[data-view=player] #vPlayer{visibility:visible;pointer-events:auto}
 .addrow input:focus{outline:3px solid var(--sun);border-color:var(--ink)}
 #addMsg{min-height:1.3em;margin:10px 0 0;font-size:.92rem;color:var(--soft)}
 #addMsg.err{color:#C2362F;font-weight:600}#addMsg.ok{color:#1B8A70;font-weight:600}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.rows li:first-child{border-top:0}
+.rows .t{flex:1;min-width:0;font-size:.95rem;overflow-wrap:anywhere}
+.rows .ic{flex:none}
+.note{font-size:.88rem;color:var(--soft);line-height:1.45;margin:10px 0 14px}
 #list{list-style:none;margin:0;padding:0}
 #list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 #list li:first-child{border-top:0}
@@ -181,6 +187,13 @@ details p{margin:10px 0 0}
       <p id="addMsg" role="status"></p>
     </section>
 
+    <section class="box" id="listsBox" hidden>
+      <h2>Playlists acompanhadas</h2>
+      <ul id="lists" class="rows"></ul>
+      <p class="note">O app confere estas playlists toda vez que é aberto: o que você adicionar ou tirar delas no YouTube muda aqui também.</p>
+      <button class="btn alt" id="syncNow">Atualizar agora</button>
+    </section>
+
     <section class="box">
       <h2>Vídeos liberados (<span id="count">0</span>)</h2>
       <ul id="list"></ul>
@@ -218,9 +231,9 @@ const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const S = (() => {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
-    if (o && Array.isArray(o.videos)) return Object.assign({ pin: null, autoNext: true }, o);
+    if (o && Array.isArray(o.videos)) return Object.assign({ pin: null, autoNext: true, lists: [] }, o);
   } catch {}
-  return { pin: null, videos: [], autoNext: true };
+  return { pin: null, videos: [], autoNext: true, lists: [] };
 })();
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 const visible = () => S.videos.filter(v => !v.bad);
@@ -251,7 +264,7 @@ window.onYouTubeIframeAPIReady = () => {
     host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
     playerVars: { controls: 0, rel: 0, fs: 0, disablekb: 1, playsinline: 1, iv_load_policy: 3, origin: location.origin },
     events: {
-      onReady: () => { ready = true; if (pending) { const id = pending; pending = null; play(id); } },
+      onReady: () => { ready = true; if (pending) { const id = pending; pending = null; play(id); } else syncAll(); },
       onStateChange, onError
     }
   });
@@ -262,6 +275,7 @@ function play(id) {
   current = id; finishing = false;
   setState('loading'); show('player');
   if (!ready) { pending = id; return; }
+  if (check && check.cancel) check.cancel();   // ela tocou num vídeo durante a atualização das playlists
   player.unMute?.();
   player.loadVideoById(id);
   clearTimeout(tapTimer);
@@ -320,6 +334,7 @@ $('#resume').addEventListener('click', () => { setState('playing'); player.playV
 $('#home').addEventListener('click', goHome);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && current && pv.dataset.state === 'playing') { player.pauseVideo(); setState('paused'); }
+  if (!document.hidden && document.body.dataset.view === 'grid' && Date.now() - lastSync > 120000) syncAll();
 });
 
 /* Testa se o vídeo aceita tocar fora do YouTube. true / false / null (não deu para saber). */
@@ -392,6 +407,7 @@ function openParents(msg) { renderParents(); say(msg || '', msg ? 'ok' : ''); sh
 function renderParents() {
   $('#autoNext').checked = !!S.autoNext;
   $('#count').textContent = S.videos.length;
+  renderLists();
   const ul = $('#list'); ul.replaceChildren();
   S.videos.forEach((v, i) => {
     const li = document.createElement('li');
@@ -406,11 +422,38 @@ function renderParents() {
     mk('up', 'Subir', () => move(i, -1), i === 0);
     mk('down', 'Descer', () => move(i, 1), i === S.videos.length - 1);
     mk('del', 'Remover', b => {
-      if (b.classList.contains('sure')) { S.videos.splice(i, 1); save(); renderParents(); return; }
+      if (b.classList.contains('sure')) {
+        const [gone] = S.videos.splice(i, 1);
+        // Vídeo de playlist acompanhada: anota para não voltar na próxima atualização.
+        const L = gone.list && S.lists.find(l => l.id === gone.list);
+        if (L) (L.skip ||= []).push(gone.id);
+        save(); renderParents(); return;
+      }
       b.classList.add('sure'); b.textContent = 'Remover?';
       setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.innerHTML = ICON.del; } }, 3000);
     });
     li.append(img, t, acts); ul.append(li);
+  });
+}
+function renderLists() {
+  $('#listsBox').hidden = !S.lists.length;
+  const ul = $('#lists'); ul.replaceChildren();
+  S.lists.forEach((L, i) => {
+    const li = document.createElement('li');
+    const t = document.createElement('div'); t.className = 't';
+    const n = S.videos.filter(v => v.list === L.id).length;
+    t.textContent = `${L.title || 'Playlist'} (${n} vídeo${n === 1 ? '' : 's'})`;
+    const b = document.createElement('button'); b.className = 'ic'; b.innerHTML = ICON.del;
+    b.setAttribute('aria-label', 'Remover playlist e seus vídeos');
+    b.addEventListener('click', () => {
+      if (b.classList.contains('sure')) {
+        S.videos = S.videos.filter(v => v.list !== L.id); S.lists.splice(i, 1);
+        save(); renderParents(); return;
+      }
+      b.classList.add('sure'); b.textContent = 'Remover com os vídeos?';
+      setTimeout(() => { if (b.isConnected) { b.classList.remove('sure'); b.innerHTML = ICON.del; } }, 3000);
+    });
+    li.append(t, b); ul.append(li);
   });
 }
 function move(i, d) { const [v] = S.videos.splice(i, 1); S.videos.splice(i + d, 0, v); save(); renderParents(); }
@@ -454,7 +497,7 @@ function parseList(s) {
 
 /* Pede ao player a lista de vídeos da playlist (até 200). null = não conseguiu. */
 function fetchPlaylist(listId) {
-  if (!ready) return Promise.resolve(null);
+  if (!ready || current) return Promise.resolve(null);
   return new Promise(res => {
     let n = 0;
     const fin = v => { clearInterval(t); check = null; try { player.stopVideo(); } catch {} res(v); };
@@ -462,37 +505,87 @@ function fetchPlaylist(listId) {
       const p = player.getPlaylist();
       if (p && p.length) fin(p.slice()); else if (++n > 40) fin(null);
     }, 250);
-    check = { done() {} };   // segura os eventos do player enquanto a playlist carrega
+    check = { done() {}, cancel: () => fin(null) };   // segura os eventos do player enquanto a playlist carrega
     player.cuePlaylist({ listType: 'playlist', list: listId });
   });
+}
+
+/* Deixa os vídeos de uma playlist acompanhada iguais aos do YouTube: entra o que é novo,
+   sai o que foi tirado de lá. null = não conseguiu ler a playlist (nada muda). */
+async function syncList(L, progress) {
+  const ids = await fetchPlaylist(L.id);
+  if (!ids) return null;
+  const set = new Set(ids.filter(id => /^[\w-]{11}$/.test(id)));
+  const skip = new Set(L.skip || []);
+  const before = S.videos.length;
+  S.videos = S.videos.filter(v => v.list !== L.id || set.has(v.id));
+  const removed = before - S.videos.length;
+  // Vídeos que já estavam na lista (importados antes) passam a pertencer à playlist.
+  for (const v of S.videos) if (!v.list && set.has(v.id)) v.list = L.id;
+  const fresh = [...set].filter(id => !skip.has(id) && !S.videos.some(v => v.id === id));
+  let added = 0, skipped = 0, done = 0;
+  for (let i = 0; i < fresh.length; i += 6) {
+    const part = fresh.slice(i, i + 6);
+    const infos = await Promise.all(part.map(fetchInfo));
+    part.forEach((id, k) => {
+      if (infos[k].missing || infos[k].blocked) { skipped++; return; }
+      S.videos.push({ id, title: infos[k].title || 'Vídeo', list: L.id }); added++;
+    });
+    done += part.length; progress && progress(done, fresh.length);
+  }
+  save();
+  return { added, removed, skipped };
+}
+
+/* Atualiza todas as playlists acompanhadas. Roda sozinho ao abrir o app. */
+let syncP = null, lastSync = 0;
+function syncAll() {
+  if (syncP) return syncP;
+  if (!ready || current || check || !S.lists.length) return Promise.resolve(null);
+  syncP = (async () => {
+    const tot = { added: 0, removed: 0, failed: 0 };
+    for (const L of [...S.lists]) {
+      if (current) { tot.failed++; break; }
+      const r = await syncList(L);
+      if (r) { tot.added += r.added; tot.removed += r.removed; } else tot.failed++;
+    }
+    return tot;
+  })().finally(() => {
+    syncP = null; lastSync = Date.now();
+    const view = document.body.dataset.view;
+    if (view === 'grid') renderGrid(); else if (view === 'parents') renderParents();
+  });
+  return syncP;
+}
+
+async function listTitle(listId) {
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/playlist?list=' + listId));
+    if (r.ok) return (await r.json()).title;
+  } catch {}
+  return null;
 }
 
 async function addPlaylist(listId) {
   const btn = $('#add'); btn.disabled = true; say('Buscando os vídeos da playlist…');
   try {
-    const ids = await fetchPlaylist(listId);
-    if (!ids) return say('Não consegui abrir essa playlist. Confira se ela é pública ou "não listada".', 'err');
-    const fresh = [...new Set(ids)].filter(id => /^[\w-]{11}$/.test(id) && !S.videos.some(v => v.id === id));
-    const had = ids.length - fresh.length;
-    let added = 0, skipped = 0, done = 0;
-    for (let i = 0; i < fresh.length; i += 6) {
-      const part = fresh.slice(i, i + 6);
-      const infos = await Promise.all(part.map(fetchInfo));
-      part.forEach((id, k) => {
-        if (infos[k].missing || infos[k].blocked) { skipped++; return; }
-        S.videos.push({ id, title: infos[k].title || 'Vídeo' }); added++;
-      });
-      done += part.length; say(`Conferindo os vídeos… ${done} de ${fresh.length}`);
-    }
+    if (syncP) await syncP;
+    let L = S.lists.find(l => l.id === listId);
+    const isNew = !L;
+    if (isNew) L = { id: listId, title: 'Playlist', skip: [] };
+    const r = await syncList(L, (d, n) => say(`Conferindo os vídeos… ${d} de ${n}`));
+    if (!r) return say('Não consegui abrir essa playlist. Confira se ela é pública ou "não listada".', 'err');
+    if (isNew) { L.title = (await listTitle(listId)) || 'Playlist'; S.lists.push(L); }
     save(); $('#link').value = ''; renderParents();
-    const bits = [`${added} vídeo(s) adicionado(s)`];
-    if (had) bits.push(`${had} já estavam na lista`);
-    if (skipped) bits.push(`${skipped} ignorado(s) (privados, removidos ou bloqueados)`);
-    say(bits.join(' · ') + '.', added ? 'ok' : '');
+    const bits = [`${r.added} vídeo(s) adicionado(s)`];
+    if (r.removed) bits.push(`${r.removed} removido(s)`);
+    if (r.skipped) bits.push(`${r.skipped} ignorado(s) (privados, removidos ou bloqueados)`);
+    say((isNew ? 'Playlist acompanhada: ' : 'Playlist atualizada: ') + bits.join(' · ') + '.', 'ok');
   } finally { btn.disabled = false; }
 }
 
 async function addVideo() {
+  if (syncP) await syncP;
   const list = parseList($('#link').value);
   if (list) return addPlaylist(list);
   const id = parseId($('#link').value);
@@ -514,8 +607,17 @@ $('#autoNext').addEventListener('change', e => { S.autoNext = e.target.checked; 
 $('#changePin').addEventListener('click', () => openGate('create', 'parents'));
 $('#exitParents').addEventListener('click', () => { renderGrid(); show('grid'); });
 
+$('#syncNow').addEventListener('click', async e => {
+  const b = e.currentTarget; b.disabled = true; say('Atualizando as playlists…');
+  try {
+    const r = await syncAll();
+    if (!r) say('Não deu para atualizar agora. Tente de novo em instantes.', 'err');
+    else say(`Playlists atualizadas: ${r.added} novo(s), ${r.removed} removido(s)` + (r.failed ? ` · ${r.failed} playlist(s) não abriram` : '') + '.', r.failed ? 'err' : 'ok');
+  } finally { b.disabled = false; }
+});
+
 $('#export').addEventListener('click', () => {
-  const data = JSON.stringify({ app: 'cantinho', videos: S.videos.map(({ id, title }) => ({ id, title })) }, null, 2);
+  const data = JSON.stringify({ app: 'cantinho', lists: S.lists, videos: S.videos.map(({ id, title, list }) => ({ id, title, list })) }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   a.download = 'cantinho-videos.json'; a.click();
@@ -529,9 +631,15 @@ $('#file').addEventListener('change', async e => {
     const o = JSON.parse(await f.text());
     const arr = Array.isArray(o) ? o : o.videos;
     let n = 0;
+    for (const L of (Array.isArray(o.lists) ? o.lists : [])) {
+      if (!L || !/^[\w-]{10,}$/.test(L.id) || S.lists.some(x => x.id === L.id)) continue;
+      S.lists.push({ id: L.id, title: String(L.title || 'Playlist').slice(0, 200), skip: (Array.isArray(L.skip) ? L.skip : []).filter(x => /^[\w-]{11}$/.test(x)) });
+    }
     for (const v of arr) {
       if (!v || !/^[\w-]{11}$/.test(v.id) || S.videos.some(x => x.id === v.id)) continue;
-      S.videos.push({ id: v.id, title: String(v.title || 'Vídeo').slice(0, 200) }); n++;
+      const item = { id: v.id, title: String(v.title || 'Vídeo').slice(0, 200) };
+      if (S.lists.some(x => x.id === v.list)) item.list = v.list;
+      S.videos.push(item); n++;
     }
     save(); renderParents(); say(n ? `${n} vídeo(s) carregado(s).` : 'Nenhum vídeo novo nesse arquivo.', n ? 'ok' : '');
   } catch { say('Não consegui ler esse arquivo.', 'err'); }
