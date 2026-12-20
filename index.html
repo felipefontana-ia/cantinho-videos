@@ -251,7 +251,7 @@ details p{margin:10px 0 0}
 <script>
 (() => {
 'use strict';
-const VERSION = '1.6';   // aumentar a cada publicação
+const VERSION = '1.7';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -346,7 +346,7 @@ function renderGrid() {
     b.className = 'card'; b.setAttribute('aria-label', v.title || 'Vídeo');
     const img = new Image(); img.src = thumb(v.id); img.alt = ''; img.loading = 'lazy'; img.draggable = false;
     b.append(img);
-    b.addEventListener('click', () => play(v.id));
+    b.addEventListener('click', () => { hist = [v.id]; pos = 0; play(v.id); });
     g.append(b);
   }
 }
@@ -411,9 +411,8 @@ function onError(e) {
 function ended() {
   if (finishing) return; finishing = true;
   setState('loading');
-  const list = visible(), i = list.findIndex(v => v.id === current);
-  const next = S.autoNext && list.length > 1 ? list[(i + 1) % list.length] : null;
-  if (next && next.id !== current) play(next.id); else goHome();
+  const next = S.autoNext ? step(1) : null;
+  if (next) play(next); else goHome();
 }
 
 function goHome() {
@@ -423,12 +422,23 @@ function goHome() {
   renderGrid(); show('grid');
 }
 
-// Deslizar para cima = próximo vídeo; para baixo = anterior (como ela já faz no YouTube).
-function skip(dir) {
-  const list = visible(); if (list.length < 2) return;
-  const i = list.findIndex(v => v.id === current);
-  play(list[(i + dir + list.length) % list.length].id);
+// Deslizar para cima = outro vídeo (sorteado); para baixo = o anterior (como ela já faz no YouTube).
+// O próximo é sorteado (sem repetir os vistos há pouco); o anterior vem do histórico do que ela já viu.
+let hist = [], pos = 0;
+function step(dir) {
+  const ok = visible().map(v => v.id), good = id => id !== current && ok.includes(id);
+  if (dir < 0) { for (let p = pos - 1; p >= 0; p--) if (good(hist[p])) { pos = p; return hist[p]; } return null; }
+  for (let p = pos + 1; p < hist.length; p++) if (good(hist[p])) { pos = p; return hist[p]; }
+  const recent = hist.slice(-Math.max(1, Math.floor(ok.length / 2)));
+  let pool = ok.filter(id => id !== current && !recent.includes(id));
+  if (!pool.length) pool = ok.filter(id => id !== current);
+  if (!pool.length) return null;
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  hist.push(id); if (hist.length > 300) hist.shift();
+  pos = hist.length - 1;
+  return id;
 }
+function skip(dir) { const id = step(dir); if (id) play(id); }
 let swipe = null, swipedAt = 0;
 pv.addEventListener('pointerdown', e => { swipe = {x: e.clientX, y: e.clientY}; });
 pv.addEventListener('pointercancel', () => { swipe = null; });
