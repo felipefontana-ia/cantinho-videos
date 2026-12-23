@@ -335,7 +335,7 @@ details p{margin:10px 0 0}
 <div id="vFind" class="view">
   <div class="wrap">
     <header><h1>Descobrir vídeos</h1><button class="btn" id="exitFind">Voltar</button></header>
-    <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar: dormir, sapo, cores, Bita…" aria-label="Buscar vídeos">
+    <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar: dormir, sapo, cores, Luna…" aria-label="Buscar vídeos">
     <div id="chips" role="group" aria-label="Tipo de vídeo"></div>
     <p id="findMsg" class="msg" role="status" style="margin:0 0 10px"></p>
     <div id="found"></div>
@@ -352,7 +352,7 @@ details p{margin:10px 0 0}
 <script>
 (() => {
 'use strict';
-const VERSION = '1.9';   // aumentar a cada publicação
+const VERSION = '2.0';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -388,7 +388,7 @@ const GROUPS = [
 const isGroup = g => GROUPS.some(x => x.id === g);
 const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const CALM = /\b(ninar|nana nenem|dormir|dormindo|soninho|soneca|sonolent\w*|boa noite|lullab\w*|bedtime|sleep\w*|naptime|relax\w*)\b/;
-const TOONS = /\b(pocoyo|peixonauta|show da luna|ben e holly|masha|bluey|duggee|peppa|patrulha canina|cocorico)\b/;
+const TOONS = /\b(pocoyo|peixonauta|show da luna|ben e holly|masha|bluey|duggee|peppa|daniel tigre|miffy|sarah e pato|clifford|caillou|patrulha canina|cocorico)\b/;
 const BRANDS = /galinha pintadinha|galinha baby|turma do seu lobato|hey bear|peppa pig|masha e o urso/g;
 const PETS = /\b(bich\w+|anima(l|is)|animals?|cachorr\w+|gat(o|a|inh\w+)|sap(o|inh\w+)|pint(o|inh\w+)|galinh\w+|galo|vac(a|as|quinha)|boi|cavalinh\w+|cavalo|pat(o|os|inh\w+)|peix(e|es|inh\w+)|lea(o|ozinho)|elefant\w+|macac\w+|borbolet\w+|aranha|formig\w+|jacare|tartarug\w+|coelh\w+|passar\w+|fazend(a|as|inha|eiro)|dino\w*|tubara\w+|abelh\w+|urs(o|inh\w+)|porquinh\w+|ovelh\w+|zoo|zoologico|safari|fundo do mar|rat(o|inh\w+)|barata|minhoc\w+|baleia|joaninha|girafa|farm)\b/;
 const LEARN = /\b(cor|cores|colors?|numer\w+|contar|alfabeto|abc|letras?|vogais|formas|aprend\w+|opostos)\b/;
@@ -1109,14 +1109,14 @@ async function approve(id, title, g) {
 /* ---------- descobrir vídeos (só para os pais) ----------
    Catálogo pronto (catalogo.json) de canais infantis escolhidos a dedo. "Novidades" lê, na hora,
    os últimos vídeos desses mesmos canais. Nada aparece para ela sem um "Liberar". */
-let cat = null, fresh = {}, chip = 'todos', page = 24, freshRun = null;
+let cat = null, banned = [], fresh = {}, chip = 'todos', page = 24, freshRun = null;
 const CHIPS = [{ id: 'todos', icon: '⭐', name: 'Sugestões' }, { id: 'novos', icon: '✨', name: 'Novidades' }, ...GROUPS];
 function sayFind(t, k) { const m = $('#findMsg'); m.textContent = t; m.className = 'msg ' + (k || ''); }
 async function loadCat() {
   if (cat) return true;
   try {
     const r = await fetch('catalogo.json'); if (!r.ok) throw 0;
-    const o = await r.json();
+    const o = await r.json(); banned = o.fora || [];
     const chans = o.canais.map(([id, name, g]) => ({ id, name, g, all: [], news: [] }));
     for (const [id, c, secs, title, n] of o.videos) {
       const v = { id, secs, title, ch: chans[c], g: guess(title, chans[c].g) };
@@ -1208,7 +1208,7 @@ function loadFresh(back) {
       if (!ids) continue;
       const l = (await Promise.all(ids.slice(0, 5).map(async id => {
         const k = c.all.find(v => v.id === id); if (k) return [id, k.title];
-        const i = await fetchInfo(id); return i.title && !/ao vivo|\blive\b/i.test(i.title) ? [id, i.title] : null;
+        const i = await fetchInfo(id); return i.title && !/ao vivo|\blive\b/i.test(i.title) && !banned.some(n => plain(i.title).includes(n)) ? [id, i.title] : null;
       }))).filter(Boolean);
       use(c, l); saved[c.id] = { t: Date.now(), l };
       try { localStorage.setItem(FR_KEY, JSON.stringify(saved)); } catch {}

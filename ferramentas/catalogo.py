@@ -4,51 +4,48 @@ Uso:  python ferramentas/catalogo.py [pasta-de-cache]
 Precisa do yt-dlp. Lê só informações públicas (nome, duração, visualizações) dos canais abaixo.
 Com uma pasta de cache já preenchida, não consulta o YouTube de novo.
 """
-import json, re, subprocess, sys, tempfile, hashlib, urllib.error, urllib.request
+import json, re, subprocess, sys, tempfile, hashlib, unicodedata, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+# Só canais de BAIXO ESTÍMULO (pedido do Felipe): ritmo calmo, poucos cortes, sem música e cores aceleradas.
 # código do canal, nome mostrado, grupo padrão
 CANAIS = [
     ('UCGs6qb1ohFhDzeHbYeJlsAA', 'Palavra Cantada', 'musica'),
     ('UC0cGVh96osM7yqMu0ENSKKQ', 'Mundo Bita', 'musica'),
-    ('UCBAb_DK4GYZqZR9MFA7y2Xg', 'Galinha Pintadinha', 'musica'),
-    ('UCZcsG6kUpOLQZZpTMSAernw', 'Bob Zoom', 'musica'),
-    ('UCe-BBpsnL89BMr6WbvBQ9dw', 'Patati Patatá', 'musica'),
     ('UCg1l4dRMIGqBP1LCBKXXrOg', 'Tiquequê', 'musica'),
     ('UC9l2YgG99NDmtKY9eFOrl9A', 'Grupo Triii', 'musica'),
     ('UCesnqHyrxAAubK4n_HJkgdg', 'Super Simple Português', 'musica'),
-    ('UCbcL7DLAdd6beWdh2GAnqmA', 'Little Baby Bum', 'musica'),
-    ('UCcCRH4l8mIaTghXKPscuz6A', 'Turminha Paraíso', 'musica'),
-    ('UCiGY1gH96utF2_xzgCgOSJw', 'Os Pequerruchos', 'musica'),
-    ('UCYzfXFXFBTdvmt9u4ipUqrQ', 'Cleo e Cuquin', 'musica'),
     ('UChvLhN9ujAWNx9Xsf4vi_vA', 'Hélio Ziskind', 'musica'),
-    ('UCEnXFTwKRy4zSafAGPkooNA', 'Pocoyo', 'desenho'),
     ('UCaxT_rQp11qQlHbnRIB--tw', 'Peixonauta', 'desenho'),
     ('UC-adUJnjdrRnRlOJGoDtTqw', 'O Show da Luna', 'desenho'),
-    ('UCtfoEVSgFIPPoUIwwT9t0pA', 'Ben e Holly', 'desenho'),
-    ('UCJKBSfD5JSUxGhriFeoPCCg', 'Masha e o Urso', 'desenho'),
     ('UCxTmdyNdj-s9t79UjVdLT_g', 'Bluey', 'desenho'),
     ('UCqRYGzyX5WlQem-h31EFpkQ', 'Oi, Duggee', 'desenho'),
-    ('UCvD9GB-E4q_TuMpwUtFBhLA', 'Peppa Pig', 'desenho'),
+    ('UC0uzSknyMFmFV6YrKyglYfQ', 'Daniel Tigre', 'desenho'),
+    ('UCebOugugZn859K1Yg9McXjQ', 'Miffy', 'desenho'),
+    ('UCTPR0A6Jx55KYAoplx7GcEA', 'Sarah e Pato', 'desenho'),
+    ('UCqqXoSg3qoyEi0TcTI1Ubfg', 'Clifford', 'desenho'),
+    ('UCxc9Eq3hOuhAbovmyTqBIig', 'Caillou', 'desenho'),
     ('UCtXVrEFdvdS5Gof7XWYw-CA', 'Quintal da Cultura', 'historia'),
     ('UCzPvR5EslYq2S-BTmxZl_iQ', 'Varal de Histórias', 'historia'),
     ('UC9fxSdFjcz5QWDEhYCk_k1w', 'Fafá conta histórias', 'historia'),
     ('UCg3F7JVu-hZ0uYh2E-qaQxA', 'Vila Sésamo', 'aprender'),
     ('UCtBOJ9bEAoMOY9keGK6p2hQ', 'Baby Einstein', 'aprender'),
-    ('UCtf9cFBJkHVAf2qMqF01xYg', 'Hey Bear Sensory', 'aprender'),
-    ('UCkup3lAYe6aCRyIIHQbIZWg', 'Numberblocks', 'aprender'),
     ('UCPTUmTdCebzjJJuX3tzx3Lw', 'Sleep Music for Babies', 'soninho'),
 ]
+SO_CALMOS = {'Baby Einstein'}   # destes canais, só entram os vídeos de ninar e relaxar
+# Nomes que não entram nem quando aparecem no título de um vídeo de outro canal (o aplicativo usa a mesma lista).
+NOMES_FORA = ['pocoyo', 'masha', 'patati', 'ben e holly', 'ben & holly', 'galinha pintadinha', 'bob zoom', 'bobzoom', 'pequerruchos',
+              'turminha paraiso', 'cleo e cuquin', 'little baby bum', 'lellobee', 'cocomelon', 'peppa', 'hey bear', 'numberblocks', 'meka']
 BUSCAS = [   # reforço de vídeos calmos; só entra o que for dos canais acima
-    'Palavra Cantada ninar', 'Mundo Bita hora de dormir', 'Galinha Pintadinha ninar', 'Bob Zoom dormir',
-    'Tiquequê ninar', 'Super Simple Português dormir', 'Little Baby Bum português dormir', 'Hélio Ziskind boa noite',
-    'Baby Einstein lullaby', 'Hey Bear Sensory sleep', 'Turminha Paraiso ninar', 'Os Pequerruchos ninar',
-    'Pocoyo português dormir', 'Bluey português dormir', 'Grupo Triii ninar',
+    'Palavra Cantada ninar', 'Mundo Bita hora de dormir', 'Tiquequê ninar', 'Super Simple Português dormir',
+    'Hélio Ziskind boa noite', 'Baby Einstein lullaby', 'Bluey português dormir', 'Grupo Triii ninar',
 ]
 FORA = re.compile(r'ao vivo|\blive\b|stream|trailer|teaser|making of|bastidor|entrevista|podcast|#shorts|halloween|'
                   r'dia das bruxas|bruxa|terror|zumbi|assustador|fantasma|monstro|unboxing|sorteio|\bshow completo\b', re.I)
 CALMO = re.compile(r'ninar|dormir|soninho|soneca|sonolent|boa noite|lullab|bedtime|sleep|naptime|relax', re.I)
+
+def simples(t): return ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
 
 def baixar(pasta, nome, alvo, n):
     f = pasta / nome
@@ -86,6 +83,7 @@ def main():
     def por(vid, i, seg, tit, novo=None):
         calmo = CALMO.search(tit) or CANAIS[i][2] == 'soninho'
         if vid in vistos or FORA.search(tit) or seg < 40 or seg > (4 * 3600 if calmo else 65 * 60): return
+        if any(n in simples(tit) for n in NOMES_FORA) or (CANAIS[i][1] in SO_CALMOS and not calmo): return
         vistos.add(vid)
         videos.append([vid, i, seg, tit[:110]] + ([novo] if novo is not None else []))
     recentes = {}
@@ -105,7 +103,7 @@ def main():
     destino = Path(__file__).resolve().parent.parent / 'catalogo.json'
     corpo = ',\n'.join(json.dumps(v, ensure_ascii=False, separators=(',', ':')) for v in videos)
     canais = json.dumps([list(c) for c in CANAIS], ensure_ascii=False, separators=(',', ':'))
-    destino.write_text(f'{{"canais":{canais},\n"videos":[\n{corpo}\n]}}\n', 'utf-8', newline='\n')
+    destino.write_text(f'{{"canais":{canais},\n"fora":{json.dumps(NOMES_FORA)},\n"videos":[\n{corpo}\n]}}\n', 'utf-8', newline='\n')
     print(len(videos), 'vídeos de', len(CANAIS), 'canais;', destino.stat().st_size // 1024, 'KB')
     for i, (_, n, _) in enumerate(CANAIS): print(f'  {n}: {sum(v[1] == i for v in videos)}', end='')
     print()
