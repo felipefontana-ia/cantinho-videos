@@ -335,7 +335,7 @@ details p{margin:10px 0 0}
 <div id="vFind" class="view">
   <div class="wrap">
     <header><h1>Descobrir vídeos</h1><button class="btn" id="exitFind">Voltar</button></header>
-    <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar: dormir, sapo, cores, Luna…" aria-label="Buscar vídeos">
+    <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar: dormir, sapo, Noé, Miffy…" aria-label="Buscar vídeos">
     <div id="chips" role="group" aria-label="Tipo de vídeo"></div>
     <p id="findMsg" class="msg" role="status" style="margin:0 0 10px"></p>
     <div id="found"></div>
@@ -352,7 +352,7 @@ details p{margin:10px 0 0}
 <script>
 (() => {
 'use strict';
-const VERSION = '2.0';   // aumentar a cada publicação
+const VERSION = '2.1';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -381,13 +381,15 @@ const visible = () => S.videos.filter(v => !v.bad);
 /* ---------- grupos por figurinhas ----------
    v.g = grupo escolhido pelos pais ('' = sem grupo). Sem v.g, vale o da playlist; sem os dois, o app deduz pelo título. */
 const GROUPS = [
+  { id: 'crista', icon: '🙏', name: 'Cristão' },
   { id: 'musica', icon: '🎵', name: 'Música' }, { id: 'bichos', icon: '🐶', name: 'Bichinhos' },
   { id: 'desenho', icon: '🧸', name: 'Desenho' }, { id: 'historia', icon: '📖', name: 'Historinha' },
   { id: 'aprender', icon: '🎨', name: 'Aprender' }, { id: 'soninho', icon: '🌙', name: 'Soninho' }
 ];
 const isGroup = g => GROUPS.some(x => x.id === g);
 const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const CALM = /\b(ninar|nana nenem|dormir|dormindo|soninho|soneca|sonolent\w*|boa noite|lullab\w*|bedtime|sleep\w*|naptime|relax\w*)\b/;
+const CALM = /\b(ninar|nana nenem|dormir|dormindo|soninho|soneca|sonolent\w*|boa noite|lullab\w*|bedtime|sleep\w*|naptime|relax\w*|dorme|dt babies)\b/;
+const FAITH = /\b(jesus|deus|biblia|biblic[ao]s?|gospel|louvor\w*|crist(a|ao|o|aos|as)|cristaozinho|smilinguido|palavrinhas|salmos?|arca de noe|hinos?|anj(o|inho) da guarda|oracao|virtoones|diante do trono)\b/;
 const TOONS = /\b(pocoyo|peixonauta|show da luna|ben e holly|masha|bluey|duggee|peppa|daniel tigre|miffy|sarah e pato|clifford|caillou|patrulha canina|cocorico)\b/;
 const BRANDS = /galinha pintadinha|galinha baby|turma do seu lobato|hey bear|peppa pig|masha e o urso/g;
 const PETS = /\b(bich\w+|anima(l|is)|animals?|cachorr\w+|gat(o|a|inh\w+)|sap(o|inh\w+)|pint(o|inh\w+)|galinh\w+|galo|vac(a|as|quinha)|boi|cavalinh\w+|cavalo|pat(o|os|inh\w+)|peix(e|es|inh\w+)|lea(o|ozinho)|elefant\w+|macac\w+|borbolet\w+|aranha|formig\w+|jacare|tartarug\w+|coelh\w+|passar\w+|fazend(a|as|inha|eiro)|dino\w*|tubara\w+|abelh\w+|urs(o|inh\w+)|porquinh\w+|ovelh\w+|zoo|zoologico|safari|fundo do mar|rat(o|inh\w+)|barata|minhoc\w+|baleia|joaninha|girafa|farm)\b/;
@@ -398,6 +400,7 @@ function guess(title, base) {   // base = grupo padrão do canal, quando se sabe
   const t = plain(title), u = t.replace(BRANDS, ' ');
   if ((base === 'desenho' || (!base && TOONS.test(t)) ? /\b(ninar|relax\w*|lullab\w*)\b/ : CALM).test(t)) return 'soninho';   // episódio sobre dormir nem sempre é calmo
   if (base && base !== 'musica') return base;
+  if (!base && FAITH.test(t)) return 'crista';
   if (!base && TOONS.test(t)) return 'desenho';
   if (TALES.test(u)) return 'historia';
   if (PETS.test(u)) return 'bichos';
@@ -441,8 +444,9 @@ function rerender() {
 const DB_URL = 'https://cantinho-42f48-default-rtdb.firebaseio.com';   // Firebase Realtime Database; vazio = sincronização desligada
 const syncUrl = code => `${DB_URL}/listas/${code}.json`;
 let lastDoc = null, pushT = null, pullP = null, boot = Promise.resolve();
+const DOC = 3;   // 2 = grupos e hora do soninho (app 1.9); 3 = grupo Cristão (app 2.1). Lista gravada por app mais antigo não apaga os grupos daqui.
 const docOf = () => JSON.stringify({
-  v: 2,   // 2 = conhece grupos e hora do soninho (a versão 1.8 não escreve isto)
+  v: DOC,
   videos: S.videos.map(({ id, title, list, g }) => ({ id, title, list, g })),
   lists: S.lists.map(({ id, title, skip, g }) => ({ id, title, skip: skip || [], g })),
   night: S.night || undefined
@@ -462,7 +466,7 @@ async function push() {
 function applyDoc(doc, merge) {
   const bad = new Set(S.videos.filter(v => v.bad).map(v => v.id));
   // O grupo deste aparelho vale quando há mudança ainda não enviada ou quando a lista veio de um app antigo, que não guarda grupos.
-  const old = !(doc.v >= 2), mine = k => new Map(S[k].filter(x => x.g !== undefined).map(x => [x.id, x.g]));
+  const old = !(doc.v >= DOC), mine = k => new Map(S[k].filter(x => x.g !== undefined).map(x => [x.id, x.g]));
   const gv = mine('videos'), gl = mine('lists');
   const setG = (x, src, m) => {
     const g = (merge || old) && m.has(x.id) ? m.get(x.id) : src.g;
@@ -494,7 +498,7 @@ function pull() {
       if (!o) return 'empty';
       const before = docOf(), merge = !!S.dirty;   // mudanças feitas sem internet não são perdidas
       applyDoc(o.doc || {}, merge);
-      if (merge || !(o.doc && o.doc.v >= 2)) { lastDoc = null; queuePush(); } else lastDoc = docOf();   // lista do app antigo: regrava com os grupos
+      if (merge || !(o.doc && o.doc.v >= DOC)) { lastDoc = null; queuePush(); } else lastDoc = docOf();   // lista do app antigo: regrava com os grupos
       store();
       if (docOf() !== before) rerender();
       return 'ok';
@@ -1117,7 +1121,7 @@ async function loadCat() {
   try {
     const r = await fetch('catalogo.json'); if (!r.ok) throw 0;
     const o = await r.json(); banned = o.fora || [];
-    const chans = o.canais.map(([id, name, g]) => ({ id, name, g, all: [], news: [] }));
+    const chans = o.canais.map(([id, name, g, soft]) => ({ id, name, g, soft, all: [], news: [] }));
     for (const [id, c, secs, title, n] of o.videos) {
       const v = { id, secs, title, ch: chans[c], g: guess(title, chans[c].g) };
       v.key = plain(`${title} ${v.ch.name} ${GROUPS.find(x => x.id === v.g).name}`);
@@ -1143,7 +1147,7 @@ function results() {
   const have = new Set(S.videos.map(v => v.id)), no = new Set(S.no);
   const ok = v => !no.has(v.id) && (justAdded.has(v.id) || !have.has(v.id)) && words.every(w => v.key.includes(w));
   return chip === 'novos' ? mix(c => (fresh[c.id] || c.news).filter(ok))
-    : mix(c => c.all.filter(v => (chip === 'todos' || v.g === chip) && ok(v)));
+    : mix(c => c.all.filter(v => (chip === 'todos' || v.g === chip || (chip === 'crista' && c.g === 'crista')) && ok(v)));
 }
 function renderFind() {
   const bar = $('#chips'); bar.replaceChildren();
@@ -1153,7 +1157,7 @@ function renderFind() {
     bar.append(b);
   }
   const q = $('#q').value.trim();
-  $('#ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q || 'vídeo infantil bebê');
+  $('#ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q || 'desenho cristão infantil baixo estímulo');
   $('#ytLink').textContent = q ? `Procurar “${q}” no YouTube` : 'Procurar no YouTube';
   const box = $('#found'); box.replaceChildren();
   if (!cat) return;
@@ -1208,7 +1212,9 @@ function loadFresh(back) {
       if (!ids) continue;
       const l = (await Promise.all(ids.slice(0, 5).map(async id => {
         const k = c.all.find(v => v.id === id); if (k) return [id, k.title];
-        const i = await fetchInfo(id); return i.title && !/ao vivo|\blive\b/i.test(i.title) && !banned.some(n => plain(i.title).includes(n)) ? [id, i.title] : null;
+        const i = await fetchInfo(id); const t = plain(i.title);
+        const out = !t || /ao vivo|\b(live|rock|rap|funk|dance|dancar|remix|playback)\b/.test(t) || banned.some(n => t.includes(n));
+        return out || (c.soft && !CALM.test(t) && !t.includes('baixo estimulo')) ? null : [id, i.title];   // soft = canal misto: só os vídeos calmos
       }))).filter(Boolean);
       use(c, l); saved[c.id] = { t: Date.now(), l };
       try { localStorage.setItem(FR_KEY, JSON.stringify(saved)); } catch {}

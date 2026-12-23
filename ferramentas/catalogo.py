@@ -8,42 +8,44 @@ import json, re, subprocess, sys, tempfile, hashlib, unicodedata, urllib.error, 
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-# Só canais de BAIXO ESTÍMULO (pedido do Felipe): ritmo calmo, poucos cortes, sem música e cores aceleradas.
+# Pedido do Felipe: conteúdo CRISTÃO e, dos outros, só os canais mais TRANQUILOS (baixo estímulo).
 # código do canal, nome mostrado, grupo padrão
 CANAIS = [
+    ('UCnfnFxPtXw50Zygwg9O6O2Q', 'Virtoones', 'crista'),
+    ('UCrEgEisv68HIY9gRCCeiEBA', 'Smilingüido', 'crista'),
+    ('UCyqktP0Td_6DHyBNiozLsPw', 'Turma do Cristãozinho', 'crista'),
+    ('UCgA1r_pMI_SxBo0xATPilbw', 'Bibloos', 'crista'),
+    ('UCb08zJgXapidkizIaEN5EfQ', '3 Palavrinhas', 'crista'),
+    ('UCyMRcSgL__Zw5jPtO7UI_iA', 'Crianças Diante do Trono', 'crista'),
+    ('UCs3YXlMLD8_SExZdR85Bt1A', 'Kids do Louvor', 'crista'),
+    ('UCFy3sYiilm2SAN5XpHiRLWw', 'Gabi Soninho', 'crista'),
+    ('UC3XnlrM8GnCLgf3zn7DLdBg', 'Kids Sounds', 'crista'),
+    ('UC-YZo81stN7YoXvBOCINihA', 'Católicas Neném', 'crista'),
     ('UCGs6qb1ohFhDzeHbYeJlsAA', 'Palavra Cantada', 'musica'),
-    ('UC0cGVh96osM7yqMu0ENSKKQ', 'Mundo Bita', 'musica'),
-    ('UCg1l4dRMIGqBP1LCBKXXrOg', 'Tiquequê', 'musica'),
-    ('UC9l2YgG99NDmtKY9eFOrl9A', 'Grupo Triii', 'musica'),
-    ('UCesnqHyrxAAubK4n_HJkgdg', 'Super Simple Português', 'musica'),
     ('UChvLhN9ujAWNx9Xsf4vi_vA', 'Hélio Ziskind', 'musica'),
-    ('UCaxT_rQp11qQlHbnRIB--tw', 'Peixonauta', 'desenho'),
-    ('UC-adUJnjdrRnRlOJGoDtTqw', 'O Show da Luna', 'desenho'),
-    ('UCxTmdyNdj-s9t79UjVdLT_g', 'Bluey', 'desenho'),
-    ('UCqRYGzyX5WlQem-h31EFpkQ', 'Oi, Duggee', 'desenho'),
     ('UC0uzSknyMFmFV6YrKyglYfQ', 'Daniel Tigre', 'desenho'),
     ('UCebOugugZn859K1Yg9McXjQ', 'Miffy', 'desenho'),
     ('UCTPR0A6Jx55KYAoplx7GcEA', 'Sarah e Pato', 'desenho'),
     ('UCqqXoSg3qoyEi0TcTI1Ubfg', 'Clifford', 'desenho'),
     ('UCxc9Eq3hOuhAbovmyTqBIig', 'Caillou', 'desenho'),
-    ('UCtXVrEFdvdS5Gof7XWYw-CA', 'Quintal da Cultura', 'historia'),
     ('UCzPvR5EslYq2S-BTmxZl_iQ', 'Varal de Histórias', 'historia'),
     ('UC9fxSdFjcz5QWDEhYCk_k1w', 'Fafá conta histórias', 'historia'),
-    ('UCg3F7JVu-hZ0uYh2E-qaQxA', 'Vila Sésamo', 'aprender'),
     ('UCtBOJ9bEAoMOY9keGK6p2hQ', 'Baby Einstein', 'aprender'),
     ('UCPTUmTdCebzjJJuX3tzx3Lw', 'Sleep Music for Babies', 'soninho'),
 ]
-SO_CALMOS = {'Baby Einstein'}   # destes canais, só entram os vídeos de ninar e relaxar
+SO_CALMOS = {'Baby Einstein', 'Sleep Music for Babies', '3 Palavrinhas', 'Crianças Diante do Trono', 'Kids do Louvor'}   # destes canais, só entram os vídeos de ninar e relaxar
 # Nomes que não entram nem quando aparecem no título de um vídeo de outro canal (o aplicativo usa a mesma lista).
 NOMES_FORA = ['pocoyo', 'masha', 'patati', 'ben e holly', 'ben & holly', 'galinha pintadinha', 'bob zoom', 'bobzoom', 'pequerruchos',
               'turminha paraiso', 'cleo e cuquin', 'little baby bum', 'lellobee', 'cocomelon', 'peppa', 'hey bear', 'numberblocks', 'meka']
 BUSCAS = [   # reforço de vídeos calmos; só entra o que for dos canais acima
-    'Palavra Cantada ninar', 'Mundo Bita hora de dormir', 'Tiquequê ninar', 'Super Simple Português dormir',
-    'Hélio Ziskind boa noite', 'Baby Einstein lullaby', 'Bluey português dormir', 'Grupo Triii ninar',
+    'Palavra Cantada ninar', 'Hélio Ziskind boa noite', 'Baby Einstein lullaby', '3 Palavrinhas hora de dormir com historinha',
+    '3 Palavrinhas baixo estímulo', 'Crianças Diante do Trono DT Babies', 'Virtoones baixo estímulo', 'Smilingüido dormir',
+    'Turma do Cristãozinho dormir', 'Bibloos canção de ninar',
 ]
 FORA = re.compile(r'ao vivo|\blive\b|stream|trailer|teaser|making of|bastidor|entrevista|podcast|#shorts|halloween|'
+                  r'\brock\b|\brap\b|\bfunk\b|\bdance\b|dançar|remix|músicas animadas|louvor animado|playback|lobisomem|vampiro|caveira|'
                   r'dia das bruxas|bruxa|terror|zumbi|assustador|fantasma|monstro|unboxing|sorteio|\bshow completo\b', re.I)
-CALMO = re.compile(r'ninar|dormir|soninho|soneca|sonolent|boa noite|lullab|bedtime|sleep|naptime|relax', re.I)
+CALMO = re.compile(r'ninar|dormir|soninho|soneca|sonolent|boa noite|lullab|bedtime|sleep|naptime|relax|dorme|dt babies|baixo est[ií]mulo', re.I)
 
 def simples(t): return ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
 
@@ -81,7 +83,7 @@ def main():
     pos = {c: i for i, (c, _, _) in enumerate(CANAIS)}
     vistos, videos = set(), []
     def por(vid, i, seg, tit, novo=None):
-        calmo = CALMO.search(tit) or CANAIS[i][2] == 'soninho'
+        calmo = CALMO.search(tit)
         if vid in vistos or FORA.search(tit) or seg < 40 or seg > (4 * 3600 if calmo else 65 * 60): return
         if any(n in simples(tit) for n in NOMES_FORA) or (CANAIS[i][1] in SO_CALMOS and not calmo): return
         vistos.add(vid)
@@ -102,7 +104,7 @@ def main():
     print(len(ruins), 'bloqueados fora do YouTube, retirados:', {n: q for n, q in total.items() if q})
     destino = Path(__file__).resolve().parent.parent / 'catalogo.json'
     corpo = ',\n'.join(json.dumps(v, ensure_ascii=False, separators=(',', ':')) for v in videos)
-    canais = json.dumps([list(c) for c in CANAIS], ensure_ascii=False, separators=(',', ':'))
+    canais = json.dumps([[*c, 1] if c[1] in SO_CALMOS else list(c) for c in CANAIS], ensure_ascii=False, separators=(',', ':'))
     destino.write_text(f'{{"canais":{canais},\n"fora":{json.dumps(NOMES_FORA)},\n"videos":[\n{corpo}\n]}}\n', 'utf-8', newline='\n')
     print(len(videos), 'vídeos de', len(CANAIS), 'canais;', destino.stat().st_size // 1024, 'KB')
     for i, (_, n, _) in enumerate(CANAIS): print(f'  {n}: {sum(v[1] == i for v in videos)}', end='')
