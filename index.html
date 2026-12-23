@@ -24,7 +24,7 @@ input{font:inherit;user-select:text;-webkit-user-select:text}
 #ver{position:fixed;left:calc(4px + env(safe-area-inset-left));bottom:calc(3px + env(safe-area-inset-bottom));z-index:4;font-size:10px;line-height:1;color:var(--soft);opacity:.7;pointer-events:none}
 
 .view{position:fixed;inset:0;display:none;overflow-y:auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body[data-view=grid] #vGrid,body[data-view=gate] #vGate,body[data-view=parents] #vParents{display:block}
+body[data-view=grid] #vGrid,body[data-view=gate] #vGate,body[data-view=parents] #vParents,body[data-view=find] #vFind{display:block}
 
 /* ---------- tela da criança ---------- */
 #vGrid{background:
@@ -46,6 +46,25 @@ body[data-view=grid] #vGrid,body[data-view=gate] #vGate,body[data-view=parents] 
 .card::after{content:"";position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;
   background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/60% no-repeat;
   box-shadow:0 3px 8px rgba(0,0,0,.25)}
+/* figurinhas dos grupos */
+#groups{display:flex;flex-wrap:wrap;gap:10px 9px;padding:8px 18px 6px;justify-content:center}
+#groups button{width:60px;height:60px;border-radius:50%;background:#fff;border:4px solid #fff;font-size:30px;line-height:1;display:grid;place-items:center;
+  box-shadow:0 5px 0 rgba(43,33,64,.10),0 8px 16px rgba(43,33,64,.12);transition:transform .12s}
+#groups button:active{transform:scale(.92)}
+#groups button[aria-pressed=true]{background:var(--sun);border-color:var(--coral);transform:scale(1.08)}
+@media (min-width:700px){#groups button{width:78px;height:78px;font-size:40px}}
+/* hora do soninho: tela escura, só com os vídeos calmos */
+#moon{display:none;font-size:44px;line-height:1}
+body.night #moon{display:block}
+body.night .logo{display:none}
+body.night #vGrid{background:
+  radial-gradient(circle at 18% 12%,#FFF6D5 0 2px,transparent 3px),radial-gradient(circle at 62% 7%,#FFF6D5 0 2px,transparent 3px),
+  radial-gradient(circle at 84% 30%,#FFF6D5 0 1.5px,transparent 2.5px),radial-gradient(circle at 34% 46%,#FFF6D5 0 1.5px,transparent 2.5px),
+  radial-gradient(circle at 72% 68%,#FFF6D5 0 2px,transparent 3px),radial-gradient(circle at 12% 82%,#FFF6D5 0 1.5px,transparent 2.5px),#1B1430}
+body.night .card{border-color:#3A2F5C;background:#3A2F5C}
+body.night .card img{filter:brightness(.8)}
+body.night .card::after{filter:brightness(.8)}
+body.night[data-view=grid] #ver{color:#B9AED6}
 #empty{max-width:420px;margin:12vh auto 0;padding:0 28px;text-align:center;color:var(--soft);line-height:1.5}
 #empty b{display:block;color:var(--ink);font-size:1.25rem;margin-bottom:8px}
 
@@ -92,7 +111,7 @@ body[data-view=player] #vPlayer{visibility:visible;pointer-events:auto}
 #pad .txt{font-size:.95rem;background:transparent;box-shadow:none;color:var(--soft)}
 
 /* ---------- área dos pais ---------- */
-#vParents{background:#FBF7F0}
+#vParents,#vFind{background:#FBF7F0}
 .wrap{max-width:720px;margin:0 auto;padding:18px 18px 60px}
 .wrap header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .wrap h1{font-size:1.4rem;margin:0}
@@ -131,6 +150,46 @@ body[data-view=player] #vPlayer{visibility:visible;pointer-events:auto}
 .opt{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:.95rem}
 .opt input{width:22px;height:22px;accent-color:var(--coral)}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
+select{font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:7px 8px;max-width:100%}
+#list select,.rows select{display:block;margin-top:6px;font-size:16px}
+.big-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;background:var(--coral);color:var(--ink);border-radius:18px;padding:18px;font-size:1.1rem;font-weight:700;margin-bottom:16px}
+.big-btn span{font-size:1.5rem;line-height:1}
+.times{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:6px}
+.times label{display:flex;align-items:center;gap:8px;font-size:.95rem}
+input[type=time]{border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink);font-size:16px}
+.warnline{color:#C2362F;font-weight:600}
+/* resumo */
+.tiles{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:16px}
+.tiles b{display:block;font-size:1.7rem;line-height:1.15}
+.tiles span{font-size:.88rem;color:var(--soft)}
+#bars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;height:150px;margin-bottom:18px}
+#bars div{display:grid;grid-template-rows:18px 1fr 20px;justify-items:center;font-size:.78rem;color:var(--soft)}
+#bars .v{color:var(--ink);font-weight:600;white-space:nowrap}
+#bars .p{width:100%;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;justify-content:center}
+#bars i{display:block;width:100%;max-width:24px;background:#1B8A70;border-radius:4px 4px 0 0}
+#bars .d{padding-top:4px}
+#top li img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;flex:none;background:#eee}
+#top small{display:block;color:var(--soft);font-size:.84rem;margin-top:2px}
+.sub{font-size:.92rem;font-weight:700;margin:0 0 4px}
+/* descobrir */
+#vFind .wrap{max-width:980px}
+#q{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px;background:#fff;color:var(--ink);font-size:16px}
+#q:focus{outline:3px solid var(--sun);border-color:var(--ink)}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#chips button{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:9px 13px;font-size:.92rem;font-weight:600}
+#chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#found{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.hit{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.hit .pic{position:relative;display:block;width:100%;aspect-ratio:16/9;background:#eee}
+.hit .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.hit .pic em{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.78);color:#fff;border-radius:6px;padding:3px 6px;font-size:.78rem;font-style:normal;font-weight:600}
+.hit .pic b{position:absolute;left:8px;bottom:8px;background:#fff;border-radius:999px;padding:5px 11px;font-size:.85rem}
+.hit p{margin:10px 12px 2px;font-size:.95rem;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hit .ch{align-self:flex-start;margin:0 12px 10px;padding:4px 0;font-size:.85rem;color:var(--soft);text-decoration:underline;text-align:left}
+.hit .do{display:flex;gap:8px;padding:0 12px 12px;margin-top:auto}
+.hit .do .btn{flex:1;padding:11px 8px}
+.hit .do .btn.ok{background:#1B8A70;opacity:1}
+.more{display:flex;flex-direction:column;align-items:center;gap:12px;margin:20px 0 0}
 details{font-size:.92rem;line-height:1.5;color:var(--soft)}
 details summary{font-weight:700;color:var(--ink);cursor:pointer}
 details p{margin:10px 0 0}
@@ -142,11 +201,13 @@ details p{margin:10px 0 0}
 <!-- ===== Tela da criança ===== -->
 <main id="vGrid" class="view">
   <div class="top">
+    <div id="moon" aria-hidden="true">🌙</div>
     <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#FF5E57"/><path d="M25 19v26l22-13z" fill="#fff"/><path d="M49 8l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#FFC93C"/></svg>
     <button id="lock" aria-label="Área dos pais: segure por 3 segundos">
       <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#fff"/><circle class="ring" cx="24" cy="24" r="21"/><path d="M17 22h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H17a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0v-3a5 5 0 0 1 10 0v3" fill="none" stroke="#2B2140" stroke-width="2.5" stroke-linecap="round"/></svg>
     </button>
   </div>
+  <div id="groups" role="group" aria-label="Grupos" hidden></div>
   <div id="cards"></div>
   <div id="empty" hidden><b>Ainda não há vídeos</b>Pais: segurem o cadeado no canto de cima por 3 segundos para adicionar os vídeos liberados.</div>
 </main>
@@ -183,8 +244,21 @@ details p{margin:10px 0 0}
   <div class="wrap">
     <header><h1>Área dos pais</h1><button class="btn" id="exitParents">Voltar aos vídeos</button></header>
 
+    <button class="big-btn" id="openFind"><span aria-hidden="true">🔎</span>Descobrir vídeos novos</button>
+
+    <section class="box" id="sumBox">
+      <h2>Resumo do que ela assistiu</h2>
+      <div id="sumBody" hidden>
+        <div class="tiles"><div><b id="sumToday"></b><span>hoje</span></div><div><b id="sumWeek"></b><span>nos últimos 7 dias</span></div></div>
+        <div id="bars" role="img"></div>
+        <h3 class="sub">Mais assistidos nos 7 dias</h3>
+        <ul id="top" class="rows"></ul>
+      </div>
+      <p class="note" id="sumNote" style="margin:0"></p>
+    </section>
+
     <section class="box">
-      <h2>Adicionar vídeo ou playlist</h2>
+      <h2>Adicionar pelo link</h2>
       <div class="addrow">
         <input id="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Link de um vídeo ou de uma playlist" aria-label="Link do YouTube (vídeo ou playlist)">
         <button class="btn" id="add">Adicionar</button>
@@ -202,6 +276,17 @@ details p{margin:10px 0 0}
     <section class="box">
       <h2>Vídeos liberados (<span id="count">0</span>)</h2>
       <ul id="list"></ul>
+    </section>
+
+    <section class="box">
+      <h2>🌙 Hora do soninho</h2>
+      <label class="opt"><input type="checkbox" id="nightOn"> Mostrar só vídeos calmos neste horário</label>
+      <div class="times">
+        <label>Das <input type="time" id="nightFrom"></label>
+        <label>até <input type="time" id="nightTo"></label>
+      </div>
+      <p class="note" id="nightNote"></p>
+      <button class="btn alt" id="nightFind">Procurar vídeos calmos</button>
     </section>
 
     <section class="box" id="syncBox" hidden>
@@ -246,12 +331,28 @@ details p{margin:10px 0 0}
   </div>
 </div>
 
+<!-- ===== Descobrir vídeos (só para os pais) ===== -->
+<div id="vFind" class="view">
+  <div class="wrap">
+    <header><h1>Descobrir vídeos</h1><button class="btn" id="exitFind">Voltar</button></header>
+    <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar: dormir, sapo, cores, Bita…" aria-label="Buscar vídeos">
+    <div id="chips" role="group" aria-label="Tipo de vídeo"></div>
+    <p id="findMsg" class="msg" role="status" style="margin:0 0 10px"></p>
+    <div id="found"></div>
+    <div class="more">
+      <button class="btn alt" id="moreBtn" hidden>Mostrar mais</button>
+      <a class="btn alt" id="ytLink" target="_blank" rel="noopener" style="text-decoration:none;white-space:normal;text-align:center">Procurar no YouTube</a>
+      <p class="note" style="margin:0;text-align:center">Achou no YouTube? Copie o link e cole em "Adicionar pelo link".</p>
+    </div>
+  </div>
+</div>
+
 <div id="ver" aria-label="Versão do aplicativo"></div>
 
 <script>
 (() => {
 'use strict';
-const VERSION = '1.8';   // aumentar a cada publicação
+const VERSION = '1.9';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -261,9 +362,9 @@ const thumb = id => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const S = (() => {
   try {
     const o = JSON.parse(localStorage.getItem(KEY));
-    if (o && Array.isArray(o.videos)) return Object.assign({ pin: null, autoNext: true, lists: [], sync: null }, o);
+    if (o && Array.isArray(o.videos)) return Object.assign({ pin: null, autoNext: true, lists: [], sync: null, night: null, no: [] }, o);
   } catch {}
-  return { pin: null, videos: [], autoNext: true, lists: [], sync: null };
+  return { pin: null, videos: [], autoNext: true, lists: [], sync: null, night: null, no: [] };
 })();
 // Trava final contra repetidos: cada vídeo e cada playlist só entra uma vez, venha de onde vier.
 function uniq() {
@@ -276,6 +377,58 @@ uniq();
 const store = () => { uniq(); localStorage.setItem(KEY, JSON.stringify(S)); };
 const save = () => { if (S.sync) S.dirty = true; store(); queuePush(); };
 const visible = () => S.videos.filter(v => !v.bad);
+
+/* ---------- grupos por figurinhas ----------
+   v.g = grupo escolhido pelos pais ('' = sem grupo). Sem v.g, vale o da playlist; sem os dois, o app deduz pelo título. */
+const GROUPS = [
+  { id: 'musica', icon: '🎵', name: 'Música' }, { id: 'bichos', icon: '🐶', name: 'Bichinhos' },
+  { id: 'desenho', icon: '🧸', name: 'Desenho' }, { id: 'historia', icon: '📖', name: 'Historinha' },
+  { id: 'aprender', icon: '🎨', name: 'Aprender' }, { id: 'soninho', icon: '🌙', name: 'Soninho' }
+];
+const isGroup = g => GROUPS.some(x => x.id === g);
+const plain = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const CALM = /\b(ninar|nana nenem|dormir|dormindo|soninho|soneca|sonolent\w*|boa noite|lullab\w*|bedtime|sleep\w*|naptime|relax\w*)\b/;
+const TOONS = /\b(pocoyo|peixonauta|show da luna|ben e holly|masha|bluey|duggee|peppa|patrulha canina|cocorico)\b/;
+const BRANDS = /galinha pintadinha|galinha baby|turma do seu lobato|hey bear|peppa pig|masha e o urso/g;
+const PETS = /\b(bich\w+|anima(l|is)|animals?|cachorr\w+|gat(o|a|inh\w+)|sap(o|inh\w+)|pint(o|inh\w+)|galinh\w+|galo|vac(a|as|quinha)|boi|cavalinh\w+|cavalo|pat(o|os|inh\w+)|peix(e|es|inh\w+)|lea(o|ozinho)|elefant\w+|macac\w+|borbolet\w+|aranha|formig\w+|jacare|tartarug\w+|coelh\w+|passar\w+|fazend(a|as|inha|eiro)|dino\w*|tubara\w+|abelh\w+|urs(o|inh\w+)|porquinh\w+|ovelh\w+|zoo|zoologico|safari|fundo do mar|rat(o|inh\w+)|barata|minhoc\w+|baleia|joaninha|girafa|farm)\b/;
+const LEARN = /\b(cor|cores|colors?|numer\w+|contar|alfabeto|abc|letras?|vogais|formas|aprend\w+|opostos)\b/;
+const TALES = /\b(histori\w+|contos?|contacao|fabulas?|era uma vez)\b/;
+const SONGS = /\b(music\w*|canc(ao|oes)|cantig\w*|clipe|cantar|songs?|palavra cantada|bita|bob zoom|patati|galinha pintadinha|tiqueque|triii|bebe mais)\b/;
+function guess(title, base) {   // base = grupo padrão do canal, quando se sabe qual é
+  const t = plain(title), u = t.replace(BRANDS, ' ');
+  if ((base === 'desenho' || (!base && TOONS.test(t)) ? /\b(ninar|relax\w*|lullab\w*)\b/ : CALM).test(t)) return 'soninho';   // episódio sobre dormir nem sempre é calmo
+  if (base && base !== 'musica') return base;
+  if (!base && TOONS.test(t)) return 'desenho';
+  if (TALES.test(u)) return 'historia';
+  if (PETS.test(u)) return 'bichos';
+  if (LEARN.test(u)) return 'aprender';
+  return base || (SONGS.test(t) ? 'musica' : /\b(desenhos?|episodios?)\b/.test(t) ? 'desenho' : '');
+}
+function groupOf(v) {
+  if (v.g !== undefined) return v.g;
+  const L = v.list && S.lists.find(l => l.id === v.list);
+  return (L && L.g) || guess(v.title);
+}
+
+/* ---------- hora do soninho ---------- */
+const NIGHT = { on: false, from: '19:30', to: '06:00' };
+const isTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+const cleanNight = n => n && isTime(n.from) && isTime(n.to) ? { on: !!n.on, from: n.from, to: n.to } : null;
+const calm = () => visible().filter(v => groupOf(v) === 'soninho');
+function inNight(d = new Date()) {
+  const n = S.night; if (!n || !n.on || n.from === n.to) return false;
+  const t = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  return n.from < n.to ? t >= n.from && t < n.to : t >= n.from || t < n.to;   // o horário pode passar da meia-noite
+}
+const nightNow = () => inNight() && calm().length > 0;   // sem vídeo calmo, ela nunca fica com a tela vazia
+
+let group = '';   // figurinha escolhida por ela ('' = todos)
+function kidList() {
+  if (nightNow()) return calm();
+  const all = visible();
+  const some = group ? all.filter(v => groupOf(v) === group) : all;
+  return some.length ? some : all;
+}
 const show = name => { document.body.dataset.view = name; };
 function rerender() {
   const v = document.body.dataset.view;
@@ -284,13 +437,15 @@ function rerender() {
 
 /* ---------- sincronização entre aparelhos ----------
    A lista (vídeos + playlists) fica num banco online, numa pasta com o nome do código da família.
-   O PIN e as opções nunca saem do aparelho. */
+   A hora do soninho vai junto com a lista. O PIN e as outras opções nunca saem do aparelho. */
 const DB_URL = 'https://cantinho-42f48-default-rtdb.firebaseio.com';   // Firebase Realtime Database; vazio = sincronização desligada
 const syncUrl = code => `${DB_URL}/listas/${code}.json`;
 let lastDoc = null, pushT = null, pullP = null, boot = Promise.resolve();
 const docOf = () => JSON.stringify({
-  videos: S.videos.map(({ id, title, list }) => list ? { id, title, list } : { id, title }),
-  lists: S.lists.map(({ id, title, skip }) => ({ id, title, skip: skip || [] }))
+  v: 2,   // 2 = conhece grupos e hora do soninho (a versão 1.8 não escreve isto)
+  videos: S.videos.map(({ id, title, list, g }) => ({ id, title, list, g })),
+  lists: S.lists.map(({ id, title, skip, g }) => ({ id, title, skip: skip || [], g })),
+  night: S.night || undefined
 });
 function queuePush() { if (!DB_URL || !S.sync) return; clearTimeout(pushT); pushT = setTimeout(push, 700); }
 async function push() {
@@ -306,12 +461,21 @@ async function push() {
 /* O banco não guarda listas vazias, por isso tudo aqui tem valor padrão. */
 function applyDoc(doc, merge) {
   const bad = new Set(S.videos.filter(v => v.bad).map(v => v.id));
+  // O grupo deste aparelho vale quando há mudança ainda não enviada ou quando a lista veio de um app antigo, que não guarda grupos.
+  const old = !(doc.v >= 2), mine = k => new Map(S[k].filter(x => x.g !== undefined).map(x => [x.id, x.g]));
+  const gv = mine('videos'), gl = mine('lists');
+  const setG = (x, src, m) => {
+    const g = (merge || old) && m.has(x.id) ? m.get(x.id) : src.g;
+    if (g === '' || isGroup(g)) x.g = g;
+    return x;
+  };
   const rv = (doc.videos || []).filter(v => v && /^[\w-]{11}$/.test(v.id)).map(v => {
     const x = { id: v.id, title: String(v.title || 'Vídeo').slice(0, 200) };
-    if (v.list) x.list = v.list; if (bad.has(v.id)) x.bad = true; return x;
+    if (v.list) x.list = v.list; if (bad.has(v.id)) x.bad = true; return setG(x, v, gv);
   });
-  const rl = (doc.lists || []).filter(l => l && /^[\w-]{10,}$/.test(l.id)).map(l => (
-    { id: l.id, title: String(l.title || 'Playlist').slice(0, 200), skip: (l.skip || []).filter(x => /^[\w-]{11}$/.test(x)) }));
+  const rl = (doc.lists || []).filter(l => l && /^[\w-]{10,}$/.test(l.id)).map(l => setG(
+    { id: l.id, title: String(l.title || 'Playlist').slice(0, 200), skip: (l.skip || []).filter(x => /^[\w-]{11}$/.test(x)) }, l, gl));
+  if (!((merge || old) && S.night)) S.night = cleanNight(doc.night);
   if (merge) {   // junta o que só existe neste aparelho
     for (const v of S.videos) if (!rv.some(x => x.id === v.id)) rv.push(v);
     for (const l of S.lists) if (!rl.some(x => x.id === l.id)) rl.push(l);
@@ -330,7 +494,7 @@ function pull() {
       if (!o) return 'empty';
       const before = docOf(), merge = !!S.dirty;   // mudanças feitas sem internet não são perdidas
       applyDoc(o.doc || {}, merge);
-      if (merge) queuePush(); else lastDoc = docOf();
+      if (merge || !(o.doc && o.doc.v >= 2)) { lastDoc = null; queuePush(); } else lastDoc = docOf();   // lista do app antigo: regrava com os grupos
       store();
       if (docOf() !== before) rerender();
       return 'ok';
@@ -345,23 +509,43 @@ function newCode() {
 const cleanCode = s => { const m = String(s || '').toLowerCase().match(/[a-z0-9]{20,40}/); return m ? m[0] : null; };
 
 /* ---------- grade ---------- */
+function renderGroups(night) {
+  const bar = $('#groups'), all = visible(), used = GROUPS.filter(g => all.some(v => groupOf(v) === g.id));
+  if (!used.some(g => g.id === group)) group = '';
+  bar.replaceChildren();
+  bar.hidden = night || !used.length || (used.length === 1 && all.every(v => groupOf(v) === used[0].id));
+  if (bar.hidden) { group = ''; return; }
+  for (const g of [{ id: '', icon: '⭐', name: 'Todos' }, ...used]) {
+    const b = document.createElement('button');
+    b.textContent = g.icon; b.setAttribute('aria-label', g.name); b.setAttribute('aria-pressed', g.id === group);
+    b.addEventListener('click', () => { group = g.id; renderGrid(); $('#vGrid').scrollTop = 0; });
+    bar.append(b);
+  }
+}
+// A tela dela muda sozinha quando a hora do soninho começa ou termina.
+setInterval(() => {
+  if (document.body.dataset.view === 'grid' && nightNow() !== document.body.classList.contains('night')) renderGrid();
+}, 15000);
 function renderGrid() {
   const g = $('#cards'); g.replaceChildren();
-  const list = visible();
+  const night = nightNow();
+  document.body.classList.toggle('night', night);
+  renderGroups(night);
+  const list = kidList();
   $('#empty').hidden = list.length > 0;
   for (const v of list) {
     const b = document.createElement('button');
     b.className = 'card'; b.setAttribute('aria-label', v.title || 'Vídeo');
     const img = new Image(); img.src = thumb(v.id); img.alt = ''; img.loading = 'lazy'; img.draggable = false;
     b.append(img);
-    b.addEventListener('click', () => { hist = [v.id]; pos = 0; play(v.id); });
+    b.addEventListener('click', () => { preview = false; hist = [v.id]; pos = 0; play(v.id); });
     g.append(b);
   }
 }
 
 /* ---------- player ---------- */
 const pv = $('#vPlayer');
-let player = null, ready = false, pending = null, current = null, tick = null, tapTimer = null, check = null, finishing = false;
+let player = null, ready = false, pending = null, current = null, tick = null, tapTimer = null, check = null, finishing = false, preview = false;
 const setState = s => { pv.dataset.state = s; };
 
 window.onYouTubeIframeAPIReady = () => {
@@ -391,9 +575,12 @@ function play(id) {
     if (st === -1 || st === 5) setState('needtap');
   }, 3500);
   clearInterval(tick);
+  let last = Date.now(), seen = 0;
   // Fecha a cortina um instante antes do fim, para a tela de sugestões nunca aparecer.
   tick = setInterval(() => {
+    const now = Date.now(), ms = Math.min(now - last, 1500); last = now;
     if (!current || pv.dataset.state !== 'playing') return;
+    if (!preview && player.getPlayerState() === 1) { const was = seen; seen += ms; watched(id, ms, was < 5000 && seen >= 5000); }
     const d = player.getDuration(), t = player.getCurrentTime();
     if (d > 2 && d - t < 0.7) ended();
   }, 300);
@@ -413,13 +600,14 @@ function onError(e) {
   if (!current) return;
   const v = S.videos.find(x => x.id === current);
   if (v && [2, 100, 101, 150].includes(e.data)) { v.bad = true; save(); }
+  if (preview) sayFind('Esse vídeo não toca fora do YouTube. Escolha outro.', 'err');
   ended();
 }
 
 function ended() {
   if (finishing) return; finishing = true;
   setState('loading');
-  const next = S.autoNext ? step(1) : null;
+  const next = S.autoNext && !preview ? step(1) : null;
   if (next) play(next); else goHome();
 }
 
@@ -427,6 +615,8 @@ function goHome() {
   clearInterval(tick); clearTimeout(tapTimer);
   current = null; pending = null;
   try { player && player.stopVideo(); } catch {}
+  if (preview) { preview = false; show('find'); if (chip === 'novos') loadFresh(true); return; }   // "Ver" dos pais volta para Descobrir
+  flushStats();
   renderGrid(); show('grid');
 }
 
@@ -434,7 +624,7 @@ function goHome() {
 // O próximo é sorteado (sem repetir os vistos há pouco); o anterior vem do histórico do que ela já viu.
 let hist = [], pos = 0;
 function step(dir) {
-  const ok = visible().map(v => v.id), good = id => id !== current && ok.includes(id);
+  const ok = kidList().map(v => v.id), good = id => id !== current && ok.includes(id);
   if (dir < 0) { for (let p = pos - 1; p >= 0; p--) if (good(hist[p])) { pos = p; return hist[p]; } return null; }
   for (let p = pos + 1; p < hist.length; p++) if (good(hist[p])) { pos = p; return hist[p]; }
   const recent = hist.slice(-Math.max(1, Math.floor(ok.length / 2)));
@@ -446,7 +636,7 @@ function step(dir) {
   pos = hist.length - 1;
   return id;
 }
-function skip(dir) { const id = step(dir); if (id) play(id); }
+function skip(dir) { if (preview) return; const id = step(dir); if (id) play(id); }
 let swipe = null, swipedAt = 0;
 pv.addEventListener('pointerdown', e => { swipe = {x: e.clientX, y: e.clientY}; });
 pv.addEventListener('pointercancel', () => { swipe = null; });
@@ -466,17 +656,112 @@ $('#resume').addEventListener('click', () => { setState('playing'); player.playV
 $('#home').addEventListener('click', goHome);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && current && pv.dataset.state === 'playing') { player.pauseVideo(); setState('paused'); }
+  if (document.hidden) flushStats(true);
   if (!document.hidden && document.body.dataset.view === 'grid' && Date.now() - lastSync > 120000) { lastSync = Date.now(); pull().then(() => syncAll()); }
 });
 
+/* O mesmo player confere vídeos e lê playlists: uma tarefa por vez, para uma não atropelar a outra. */
+let line = Promise.resolve();
+const inLine = fn => { const p = line.then(fn); line = p.catch(() => {}); return p; };
+
 /* Testa se o vídeo aceita tocar fora do YouTube. true / false / null (não deu para saber). */
-function checkEmbed(id) {
-  if (!ready) return Promise.resolve(null);
+const checkEmbed = id => inLine(() => {
+  if (!ready || current) return null;
   return new Promise(res => {
     const t = setTimeout(() => check && check.done(null), 7000);
-    check = { done: v => { clearTimeout(t); check = null; try { player.stopVideo(); } catch {} res(v); } };
+    const done = v => { clearTimeout(t); check = null; try { player.stopVideo(); } catch {} res(v); };
+    check = { done, cancel: () => done(null) };
     player.cueVideoById(id);
   });
+});
+
+/* ---------- resumo do que ela assistiu ----------
+   Fica fora da lista (chave própria), para contar o tempo nunca mexer na sincronização dos vídeos.
+   days = { 'AAAA-MM-DD': { id do vídeo: [segundos, vezes] } } */
+const ST_KEY = 'cantinho.resumo', ST_DAYS = 30;
+const ST = (() => {
+  try { const o = JSON.parse(localStorage.getItem(ST_KEY)); if (o && o.dev && o.days) return o; } catch {}
+  return { dev: newCode().slice(0, 10), days: {} };
+})();
+const dayKey = (back = 0) => {
+  const d = new Date(); d.setDate(d.getDate() - back);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+let stNew = Object.keys(ST.days).length > 0, stSaved = 0, stSent = 0, others = {};
+function watched(id, ms, first) {
+  const day = ST.days[dayKey()] ||= {}, x = day[id] ||= [0, 0];
+  x[0] = Math.round((x[0] + ms / 1000) * 10) / 10; if (first) x[1]++;
+  stNew = true;
+  const now = Date.now();
+  if (now - stSaved > 10000) { stSaved = now; storeStats(); }
+  if (now - stSent > 120000) flushStats();
+}
+function storeStats() {
+  const from = dayKey(ST_DAYS); for (const k of Object.keys(ST.days)) if (k < from) delete ST.days[k];
+  try { localStorage.setItem(ST_KEY, JSON.stringify(ST)); } catch {}
+}
+// Cada aparelho escreve só a sua parte, numa pasta separada da lista.
+const statsUrl = dev => `${DB_URL}/listas/${S.sync}resumo${dev ? '/' + dev : ''}.json`;
+function flushStats(leaving) {
+  if (!stNew) return;
+  storeStats();
+  if (!DB_URL || !S.sync) return;
+  stSent = Date.now(); stNew = false;
+  fetch(statsUrl(ST.dev), { method: 'PUT', body: JSON.stringify(ST.days), keepalive: !!leaving })
+    .then(r => { if (!r.ok) stNew = true; }, () => { stNew = true; });
+}
+async function pullStats() {
+  if (!DB_URL || !S.sync) { others = {}; return; }
+  try {
+    const r = await fetch(statsUrl());
+    if (r.ok) { others = (await r.json()) || {}; delete others[ST.dev]; }
+  } catch {}
+}
+function dayTotals(k) {   // soma os aparelhos: { id: [segundos, vezes] }
+  const out = {};
+  for (const days of [ST.days, ...Object.values(others)])
+    for (const [id, x] of Object.entries((days && days[k]) || {})) {
+      if (!/^[\w-]{11}$/.test(id) || !Array.isArray(x)) continue;
+      const o = out[id] ||= [0, 0]; o[0] += +x[0] || 0; o[1] += +x[1] || 0;
+    }
+  return out;
+}
+const human = s => {
+  const m = Math.round(s / 60);
+  return s > 0 && m < 1 ? 'menos de 1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+};
+function renderSummary() {
+  const week = [6, 5, 4, 3, 2, 1, 0].map(b => {
+    const t = dayTotals(dayKey(b)), d = new Date(); d.setDate(d.getDate() - b);
+    return { t, secs: Object.values(t).reduce((a, x) => a + x[0], 0), name: b ? ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d.getDay()] : 'hoje' };
+  });
+  const total = week.reduce((a, d) => a + d.secs, 0);
+  $('#sumBody').hidden = !total;
+  $('#sumNote').textContent = !total ? 'Ainda não há nada para mostrar. O tempo começa a contar a partir desta versão.'
+    : S.sync ? 'Soma todos os aparelhos sincronizados.' : 'Conta só este aparelho. Para ver aqui o que ela assiste no outro, sincronize os dois.';
+  if (!total) return;
+  $('#sumToday').textContent = week[6].secs ? human(week[6].secs) : '0 min';
+  $('#sumWeek').textContent = human(total);
+  const max = Math.max(...week.map(d => d.secs)), bars = $('#bars'); bars.replaceChildren();
+  bars.setAttribute('aria-label', 'Minutos por dia: ' + week.map(d => `${d.name} ${Math.round(d.secs / 60)}`).join(', '));
+  for (const d of week) {
+    const col = document.createElement('div'), v = document.createElement('span'), p = document.createElement('span'), n = document.createElement('span'), i = document.createElement('i');
+    const m = Math.round(d.secs / 60);
+    v.className = 'v'; v.textContent = !d.secs ? '' : m < 1 ? '<1' : m < 60 ? m + "'" : `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+    p.className = 'p'; i.style.height = d.secs ? Math.max(3, d.secs / max * 100) + '%' : '0'; p.append(i);
+    n.className = 'd'; n.textContent = d.name;
+    col.append(v, p, n); bars.append(col);
+  }
+  const sum = {};
+  for (const d of week) for (const [id, x] of Object.entries(d.t)) { const o = sum[id] ||= [0, 0]; o[0] += x[0]; o[1] += x[1]; }
+  const ul = $('#top'); ul.replaceChildren();
+  for (const [id, x] of Object.entries(sum).sort((a, b) => b[1][0] - a[1][0]).slice(0, 5)) {
+    const li = document.createElement('li'), img = new Image(), t = document.createElement('div'), sm = document.createElement('small');
+    img.src = thumb(id); img.alt = '';
+    t.className = 't'; t.textContent = (S.videos.find(v => v.id === id) || {}).title || 'Vídeo que já saiu da lista';
+    sm.textContent = human(x[0]) + (x[1] ? ` · ${x[1]} ${x[1] === 1 ? 'vez' : 'vezes'}` : ''); t.append(sm);
+    li.append(img, t); ul.append(li);
+  }
 }
 
 /* ---------- cadeado e PIN ---------- */
@@ -534,7 +819,7 @@ const ICON = {
   del: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
 };
 function say(text, kind) { const m = $('#addMsg'); m.textContent = text; m.className = kind || ''; }
-function openParents(msg) { renderParents(); say(msg || '', msg ? 'ok' : ''); show('parents'); pull(); }
+function openParents(msg) { renderParents(); say(msg || '', msg ? 'ok' : ''); show('parents'); pull(); pullStats().then(renderSummary); }
 
 function saySync(text, kind) { const m = $('#syncMsg'); m.textContent = text; m.className = 'msg ' + (kind || ''); }
 function renderSync() {
@@ -558,7 +843,7 @@ $('#syncJoin').addEventListener('click', async e => {
     const o = r.ok ? await r.json() : null;
     if (!o) return saySync(r.ok ? 'Não encontrei nenhuma lista com esse código.' : 'Não consegui conectar. Confira a internet e tente de novo.', 'err');
     S.sync = code; applyDoc(o.doc || {}, true); lastDoc = null; S.dirty = true; store();
-    await push();
+    await push(); stNew = Object.keys(ST.days).length > 0; flushStats(); await pullStats();
     $('#syncCode').value = ''; renderParents();
     saySync('Aparelhos ligados. A lista agora é a mesma nos dois.', 'ok');
   } catch { saySync('Não consegui conectar. Confira a internet e tente de novo.', 'err'); }
@@ -582,16 +867,37 @@ $('#syncLeave').addEventListener('click', e => {
   saySync('Este aparelho não está mais sincronizado. A lista continua aqui.');
 });
 
+function groupSelect(value, none, fn) {
+  const s = document.createElement('select'); s.setAttribute('aria-label', 'Grupo');
+  for (const g of [{ id: '', icon: '', name: none }, ...GROUPS]) s.add(new Option(`${g.icon} ${g.name}`.trim(), g.id, false, g.id === value));
+  s.addEventListener('change', () => fn(s.value));
+  return s;
+}
+function renderNight() {
+  const n = S.night || NIGHT, c = calm().length;
+  $('#nightOn').checked = n.on; $('#nightFrom').value = n.from; $('#nightTo').value = n.to;
+  const p = $('#nightNote'); p.classList.toggle('warnline', n.on && !c);
+  p.textContent = c ? `${c} vídeo${c === 1 ? '' : 's'} no grupo 🌙 Soninho. Nesse horário ela só vê ${c === 1 ? 'ele' : 'eles'}, com a tela mais escura.`
+    : 'Nenhum vídeo no grupo 🌙 Soninho ainda. Enquanto não houver, a tela dela continua normal.';
+}
+function saveNight() {
+  const n = cleanNight({ on: $('#nightOn').checked, from: $('#nightFrom').value, to: $('#nightTo').value });
+  if (n) { S.night = n; save(); }
+  renderNight();
+}
+for (const id of ['#nightOn', '#nightFrom', '#nightTo']) $(id).addEventListener('change', saveNight);
+
 function renderParents() {
   $('#autoNext').checked = !!S.autoNext;
   $('#count').textContent = S.videos.length;
-  renderLists(); renderSync();
+  renderLists(); renderSync(); renderSummary(); renderNight();
   const ul = $('#list'); ul.replaceChildren();
   S.videos.forEach((v, i) => {
     const li = document.createElement('li');
     const img = new Image(); img.src = thumb(v.id); img.alt = '';
     const t = document.createElement('div'); t.className = 't'; t.textContent = v.title || 'Vídeo';
     if (v.bad) { const w = document.createElement('span'); w.className = 'warn'; w.textContent = 'Não toca fora do YouTube. Não aparece para ela.'; t.append(w); }
+    t.append(groupSelect(groupOf(v), 'Sem grupo', g => { v.g = g; save(); renderNight(); }));
     const acts = document.createElement('div'); acts.className = 'acts';
     const mk = (icon, label, fn, off) => {
       const b = document.createElement('button'); b.className = 'ic'; b.innerHTML = ICON[icon];
@@ -621,6 +927,11 @@ function renderLists() {
     const t = document.createElement('div'); t.className = 't';
     const n = S.videos.filter(v => v.list === L.id).length;
     t.textContent = `${L.title || 'Playlist'} (${n} vídeo${n === 1 ? '' : 's'})`;
+    t.append(groupSelect(L.g || '', 'Grupo automático', g => {   // vale para todos os vídeos da playlist, inclusive os que entrarem depois
+      if (g) L.g = g; else delete L.g;
+      for (const v of S.videos) if (v.list === L.id) delete v.g;
+      save(); renderParents();
+    }));
     const b = document.createElement('button'); b.className = 'ic'; b.innerHTML = ICON.del;
     b.setAttribute('aria-label', 'Remover playlist e seus vídeos');
     b.addEventListener('click', () => {
@@ -674,19 +985,22 @@ function parseList(s) {
 }
 
 /* Pede ao player a lista de vídeos da playlist (até 200). null = não conseguiu. */
-function fetchPlaylist(listId) {
-  if (!ready || current) return Promise.resolve(null);
+const fetchPlaylist = listId => inLine(() => {
+  if (!ready || current) return null;
   return new Promise(res => {
-    let n = 0;
+    let n = 0, asked = false;
     const fin = v => { clearInterval(t); check = null; try { player.stopVideo(); } catch {} res(v); };
     const t = setInterval(() => {
-      const p = player.getPlaylist();
-      if (p && p.length) fin(p.slice()); else if (++n > 40) fin(null);
+      const p = player.getPlaylist() || [];
+      if (++n > 48) return fin(null);
+      if (!asked) { if (!p.length) { asked = true; player.cuePlaylist({ listType: 'playlist', list: listId }); } }
+      else if (p.length && player.getPlaylistId() === listId) fin(p.slice());
     }, 250);
     check = { done() {}, cancel: () => fin(null) };   // segura os eventos do player enquanto a playlist carrega
-    player.cuePlaylist({ listType: 'playlist', list: listId });
+    // Primeiro esvazia o player: ele demora a trocar de lista e devolveria os vídeos da playlist anterior.
+    player.cueVideoById((S.videos[0] || {}).id || 'cjONzZPJONc');
   });
-}
+});
 
 /* Deixa os vídeos de uma playlist acompanhada iguais aos do YouTube: entra o que é novo,
    sai o que foi tirado de lá. null = não conseguiu ler a playlist (nada muda). */
@@ -771,15 +1085,149 @@ async function addVideo() {
   if (S.videos.some(v => v.id === id)) return say('Esse vídeo já está na lista.', 'err');
   const btn = $('#add'); btn.disabled = true; say('Conferindo o vídeo…');
   try {
-    const info = await fetchInfo(id);
-    if (info.missing) return say('Vídeo não encontrado. Confira se o link está certo e se o vídeo é público.', 'err');
-    const ok = info.blocked ? false : await checkEmbed(id);
-    if (ok === false) return say('Esse vídeo não permite tocar fora do YouTube. Escolha outro.', 'err');
-    if (S.videos.some(v => v.id === id)) return say('Esse vídeo já está na lista.', 'err');
-    S.videos.push({ id, title: info.title || 'Vídeo' }); save();
+    const r = await approve(id);
+    if (r !== 'ok') return say(WHY[r], 'err');
     $('#link').value = ''; renderParents(); say('Vídeo adicionado.', 'ok');
   } finally { btn.disabled = false; }
 }
+/* Confere e libera um vídeo (pelo link ou por Descobrir). 'ok' | 'missing' | 'blocked' | 'dup' */
+const WHY = {
+  missing: 'Vídeo não encontrado. Confira se o link está certo e se o vídeo é público.',
+  blocked: 'Esse vídeo não permite tocar fora do YouTube. Escolha outro.',
+  dup: 'Esse vídeo já está na lista.'
+};
+async function approve(id, title, g) {
+  const info = await fetchInfo(id);
+  if (info.missing) return 'missing';
+  if (info.blocked || await checkEmbed(id) === false) return 'blocked';
+  if (S.videos.some(v => v.id === id)) return 'dup';
+  const v = { id, title: title || info.title || 'Vídeo' }; if (g) v.g = g;
+  S.videos.push(v); save();
+  return 'ok';
+}
+
+/* ---------- descobrir vídeos (só para os pais) ----------
+   Catálogo pronto (catalogo.json) de canais infantis escolhidos a dedo. "Novidades" lê, na hora,
+   os últimos vídeos desses mesmos canais. Nada aparece para ela sem um "Liberar". */
+let cat = null, fresh = {}, chip = 'todos', page = 24, freshRun = null;
+const CHIPS = [{ id: 'todos', icon: '⭐', name: 'Sugestões' }, { id: 'novos', icon: '✨', name: 'Novidades' }, ...GROUPS];
+function sayFind(t, k) { const m = $('#findMsg'); m.textContent = t; m.className = 'msg ' + (k || ''); }
+async function loadCat() {
+  if (cat) return true;
+  try {
+    const r = await fetch('catalogo.json'); if (!r.ok) throw 0;
+    const o = await r.json();
+    const chans = o.canais.map(([id, name, g]) => ({ id, name, g, all: [], news: [] }));
+    for (const [id, c, secs, title, n] of o.videos) {
+      const v = { id, secs, title, ch: chans[c], g: guess(title, chans[c].g) };
+      v.key = plain(`${title} ${v.ch.name} ${GROUPS.find(x => x.id === v.g).name}`);
+      v.ch.all.push(v); if (n !== undefined) v.ch.news[n] = v;
+    }
+    for (const c of chans) c.news = c.news.filter(Boolean);
+    cat = chans;
+    return true;
+  } catch { return false; }
+}
+// Mistura os canais (um vídeo de cada por vez), começando pelos que ela já assiste. A ordem muda a cada dia.
+function mix(pick) {
+  const have = new Set(S.videos.map(v => v.id)), day = dayKey();
+  const luck = s => { let h = 7; for (const c of day + s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 1000; };
+  const rows = cat.map(c => ({ l: pick(c), w: c.all.filter(v => have.has(v.id)).length * 1000 + luck(c.id) })).sort((a, b) => b.w - a.w).map(x => x.l);
+  const out = [];
+  for (let i = 0, more = true; more; i++) { more = false; for (const l of rows) if (l[i]) { out.push(l[i]); more = true; } }
+  return out;
+}
+let justAdded = new Set();
+function results() {
+  const words = plain($('#q').value).split(/\s+/).filter(Boolean);
+  const have = new Set(S.videos.map(v => v.id)), no = new Set(S.no);
+  const ok = v => !no.has(v.id) && (justAdded.has(v.id) || !have.has(v.id)) && words.every(w => v.key.includes(w));
+  return chip === 'novos' ? mix(c => (fresh[c.id] || c.news).filter(ok))
+    : mix(c => c.all.filter(v => (chip === 'todos' || v.g === chip) && ok(v)));
+}
+function renderFind() {
+  const bar = $('#chips'); bar.replaceChildren();
+  for (const c of CHIPS) {
+    const b = document.createElement('button'); b.textContent = `${c.icon} ${c.name}`; b.setAttribute('aria-pressed', c.id === chip);
+    b.addEventListener('click', () => { chip = c.id; page = 24; sayFind(''); renderFind(); if (chip === 'novos') loadFresh(); });
+    bar.append(b);
+  }
+  const q = $('#q').value.trim();
+  $('#ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q || 'vídeo infantil bebê');
+  $('#ytLink').textContent = q ? `Procurar “${q}” no YouTube` : 'Procurar no YouTube';
+  const box = $('#found'); box.replaceChildren();
+  if (!cat) return;
+  const all = results();
+  for (const v of all.slice(0, page)) box.append(hit(v));
+  $('#moreBtn').hidden = all.length <= page;
+  if (!all.length) sayFind(q ? 'Não achei nada com essas palavras. Tente outra ou procure no YouTube pelo botão abaixo.' : 'Você já viu tudo daqui.');
+}
+const mins = s => s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function hit(v) {
+  const d = document.createElement('article'); d.className = 'hit';
+  const pic = document.createElement('button'); pic.className = 'pic'; pic.setAttribute('aria-label', 'Ver antes: ' + v.title);
+  const img = new Image(); img.src = thumb(v.id); img.alt = ''; img.loading = 'lazy';
+  const see = document.createElement('b'); see.textContent = '▶ Ver';
+  pic.append(img, see);
+  if (v.secs) { const e = document.createElement('em'); e.textContent = mins(v.secs); pic.append(e); }
+  pic.addEventListener('click', () => { sayFind(''); preview = true; play(v.id); });
+  const t = document.createElement('p'); t.textContent = v.title;
+  const ch = document.createElement('button'); ch.className = 'ch'; ch.textContent = v.ch.name; ch.setAttribute('aria-label', 'Ver só vídeos de ' + v.ch.name);
+  ch.addEventListener('click', () => { $('#q').value = v.ch.name; chip = 'todos'; page = 24; sayFind(''); renderFind(); $('#vFind').scrollTop = 0; });
+  const act = document.createElement('div'); act.className = 'do';
+  const yes = document.createElement('button'); yes.className = 'btn'; yes.textContent = 'Liberar';
+  const no = document.createElement('button'); no.className = 'btn alt'; no.textContent = 'Não quero';
+  const done = () => { yes.textContent = '✓ Liberado'; yes.classList.add('ok'); yes.disabled = true; no.hidden = true; };
+  if (S.videos.some(x => x.id === v.id)) done();
+  yes.addEventListener('click', async () => {
+    yes.disabled = no.disabled = true; yes.textContent = 'Conferindo…';
+    const r = await approve(v.id, v.title, v.g);
+    if (r === 'ok' || r === 'dup') { justAdded.add(v.id); done(); return; }
+    yes.textContent = 'Não toca aqui'; no.disabled = false;
+    sayFind(`“${v.title}”: ${WHY[r]}`, 'err');
+  });
+  no.addEventListener('click', () => { S.no = [...S.no, v.id].slice(-2000); store(); d.remove(); });
+  act.append(yes, no); d.append(pic, t, ch, act);
+  return d;
+}
+/* Últimos vídeos de cada canal, direto do YouTube. Guarda por 12 horas. */
+const FR_KEY = 'cantinho.novidades';
+function loadFresh(back) {
+  if (freshRun) return freshRun.then(() => back && loadFresh(true));   // a busca anterior está parando: retoma em seguida
+  freshRun = (async () => {
+    let saved = {}; try { saved = JSON.parse(localStorage.getItem(FR_KEY)) || {}; } catch {}
+    const use = (c, l) => { fresh[c.id] = l.map(([id, title]) => c.all.find(v => v.id === id) || { id, title, ch: c, g: guess(title, c.g), key: plain(`${title} ${c.name}`) }); };
+    const todo = [];
+    for (const c of cat) { const x = saved[c.id]; if (x) use(c, x.l); if (!x || Date.now() - x.t > 432e5) todo.push(c); }
+    if (!back) renderFind();
+    let n = 0;
+    for (const c of todo) {
+      if (document.body.dataset.view !== 'find' || chip !== 'novos') break;   // continua quando voltar
+      sayFind(`Buscando novidades nos canais… ${++n} de ${todo.length}`);
+      const ids = await fetchPlaylist('UULF' + c.id.slice(2));   // UULF = vídeos do canal, sem os Shorts
+      if (!ids) continue;
+      const l = (await Promise.all(ids.slice(0, 5).map(async id => {
+        const k = c.all.find(v => v.id === id); if (k) return [id, k.title];
+        const i = await fetchInfo(id); return i.title && !/ao vivo|\blive\b/i.test(i.title) ? [id, i.title] : null;
+      }))).filter(Boolean);
+      use(c, l); saved[c.id] = { t: Date.now(), l };
+      try { localStorage.setItem(FR_KEY, JSON.stringify(saved)); } catch {}
+    }
+    if (document.body.dataset.view === 'find' && chip === 'novos') { sayFind(''); if (todo.length && $('#vFind').scrollTop < 200) renderFind(); }   // não troca os cartões no meio da leitura
+  })().catch(() => {}).finally(() => { freshRun = null; });
+  return freshRun;
+}
+async function openFind(c) {
+  chip = c || 'todos'; page = 24; justAdded = new Set(); $('#q').value = '';
+  sayFind(cat ? '' : 'Carregando…'); renderFind(); show('find'); $('#vFind').scrollTop = 0;
+  if (await loadCat()) { sayFind(''); renderFind(); } else sayFind('Não consegui carregar as sugestões. Confira a internet e abra de novo.', 'err');
+}
+$('#openFind').addEventListener('click', () => openFind());
+$('#nightFind').addEventListener('click', () => openFind('soninho'));
+$('#exitFind').addEventListener('click', () => openParents());
+$('#moreBtn').addEventListener('click', () => { page += 24; renderFind(); });
+let qT = null;
+$('#q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { page = 24; if (chip === 'novos') chip = 'todos'; sayFind(''); renderFind(); }, 250); });
 $('#add').addEventListener('click', addVideo);
 $('#link').addEventListener('keydown', e => { if (e.key === 'Enter') addVideo(); });
 $('#autoNext').addEventListener('change', e => { S.autoNext = e.target.checked; save(); });
@@ -796,7 +1244,7 @@ $('#syncNow').addEventListener('click', async e => {
 });
 
 $('#export').addEventListener('click', () => {
-  const data = JSON.stringify({ app: 'cantinho', lists: S.lists, videos: S.videos.map(({ id, title, list }) => ({ id, title, list })) }, null, 2);
+  const data = JSON.stringify({ app: 'cantinho', lists: S.lists, videos: S.videos.map(({ id, title, list, g }) => ({ id, title, list, g })), night: S.night || undefined }, null, 2);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
   a.download = 'cantinho-videos.json'; a.click();
@@ -812,12 +1260,14 @@ $('#file').addEventListener('change', async e => {
     let n = 0;
     for (const L of (Array.isArray(o.lists) ? o.lists : [])) {
       if (!L || !/^[\w-]{10,}$/.test(L.id) || S.lists.some(x => x.id === L.id)) continue;
-      S.lists.push({ id: L.id, title: String(L.title || 'Playlist').slice(0, 200), skip: (Array.isArray(L.skip) ? L.skip : []).filter(x => /^[\w-]{11}$/.test(x)) });
+      S.lists.push({ id: L.id, title: String(L.title || 'Playlist').slice(0, 200), skip: (Array.isArray(L.skip) ? L.skip : []).filter(x => /^[\w-]{11}$/.test(x)), ...(isGroup(L.g) ? { g: L.g } : {}) });
     }
+    if (!S.night) S.night = cleanNight(o.night);
     for (const v of arr) {
       if (!v || !/^[\w-]{11}$/.test(v.id) || S.videos.some(x => x.id === v.id)) continue;
       const item = { id: v.id, title: String(v.title || 'Vídeo').slice(0, 200) };
       if (S.lists.some(x => x.id === v.list)) item.list = v.list;
+      if (v.g === '' || isGroup(v.g)) item.g = v.g;
       S.videos.push(item); n++;
     }
     save(); renderParents(); say(n ? `${n} vídeo(s) carregado(s).` : 'Nenhum vídeo novo nesse arquivo.', n ? 'ok' : '');
@@ -827,6 +1277,7 @@ $('#file').addEventListener('change', async e => {
 /* ---------- início ---------- */
 renderGrid();
 boot = pull();
+flushStats();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 </script>
