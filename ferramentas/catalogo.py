@@ -47,6 +47,21 @@ FORA = re.compile(r'ao vivo|\blive\b|stream|trailer|teaser|making of|bastidor|en
                   r'dia das bruxas|bruxa|terror|zumbi|assustador|fantasma|monstro|unboxing|sorteio|\bshow completo\b', re.I)
 CALMO = re.compile(r'ninar|dormir|soninho|soneca|sonolent|boa noite|lullab|bedtime|sleep|naptime|relax|dorme|dt babies|baixo est[ií]mulo', re.I)
 
+# Vídeos curtos (Shorts, em pé). Muitos são propaganda, bastidor ou conversa com os pais: só estes canais, e o filtro do título é mais duro.
+# canal: o que o título precisa ter ('' = qualquer coisa)
+CURTOS = {
+    'Virtoones': r'louvor sobre|louvor lindo|noite feliz|vinde adoramos|jazz de louvor|celebrar a cria|descanse em deus|deus fez tudo|qual é a música|tela baixo est|corinhos crist',
+    'Varal de Histórias': r'baleia|minhoca|sapo|ratinhos|leão|animais e instrumentos|dormir|manteiga|princesas|posso ficar',
+    'Smilingüido': '', 'Turma do Cristãozinho': '', 'Bibloos': '', '3 Palavrinhas': '', 'Crianças Diante do Trono': '', 'Kids do Louvor': '',
+    'Kids Sounds': '', 'Católicas Neném': '', 'Palavra Cantada': '', 'Daniel Tigre': '', 'Miffy': '', 'Sarah e Pato': '', 'Clifford': '', 'Baby Einstein': '',
+}
+CURTO_FORA = re.compile(r"""\bpov\b|💀|🫠|😱|\blink\b|https?:|\.com|clique|inscreva|\bcanal\b|\bcurso|gr[aá]tis|\bpdf\b|\bao vivo\b|\bshow\b|novidade|vem a[ií]|em breve|contagem|
+    lançamento|novo clipe|in[eé]dita|remake|confira|copa do mundo|carnaval|sambar|junina|gravação|curiosidade|brigadeiro|presente|natal finalmente|casamento|missa|
+    seu (filho|bebê)|filhos|solução|convite|recado|na hora|devocional|marca os amigos|se identifica|internet|regime|inimigo|guerreia|desastros|general|cordeiro|
+    se entregou|deixarem|vig[ií]lia|se separam|noite de sono|sem paciência|v[ií]rgula|rima|perguntas?\b|hoje é dia|às vezes|ajuda a gente|esse ou aquele|chame o papai|venha conhecer|
+    quantas canções|natal é jesus|assistimos|preparados|liberar|part\.? ?\d|avalanche|tubarão|jeric[oó]|conheça|quando (você|querem|o pão)|personalidade|roubo|pum\b|duplo dry|chega de doces|
+    lembrete|semana longa|ah[ií] lo|na loja|valiente|adora a escola|dia dos pais|dias? d[ae]s? mães|halloween|abóbora|alienígena|cruzou a estrada""".replace('\n', '').replace(' ' * 4, ''), re.I)
+
 def simples(t): return ''.join(c for c in unicodedata.normalize('NFD', t.lower()) if not unicodedata.combining(c))
 
 def baixar(pasta, nome, alvo, n):
@@ -63,6 +78,13 @@ def ler(pasta, nome):
         if len(p) == 5 and re.fullmatch(r'[\w-]{11}', p[0]) and re.fullmatch(r'\d+(\.\d+)?', p[1]):
             yield p[0], int(float(p[1])), p[3], ' '.join(p[4].split())
 
+def ler_curtos(pasta, nome):
+    """Nas listas de Shorts o YouTube não informa duração nem canal. Tira as hashtags e os restos de pontuação do título."""
+    for linha in (pasta / nome).read_text('utf-8', 'replace').splitlines():
+        p = linha.split('|', 4)
+        if len(p) != 5 or not re.fullmatch(r'[\w-]{11}', p[0]): continue
+        yield p[0], ' '.join(re.sub(r'#\S+', ' ', p[4]).split()).strip(' |-–.'), p[4]
+
 def bloqueado(vid):
     """True quando o dono não deixa o vídeo tocar fora do YouTube."""
     try:
@@ -77,6 +99,7 @@ def main():
     arq = lambda q: hashlib.md5(q.encode()).hexdigest()[:8] + '.busca'
     tarefas = [(c[1:] + '.UULP', f'https://www.youtube.com/playlist?list=UULP{c[2:]}', 100) for c, _, _ in CANAIS]
     tarefas += [(c[1:] + '.UULF', f'https://www.youtube.com/playlist?list=UULF{c[2:]}', 60) for c, _, _ in CANAIS]
+    tarefas += [(c[1:] + '.UUSH', f'https://www.youtube.com/playlist?list=UUSH{c[2:]}', 100) for c, n, _ in CANAIS if n in CURTOS]
     tarefas += [(arq(q), f'ytsearch25:{q}', 25) for q in BUSCAS]
     with ThreadPoolExecutor(6) as ex: list(ex.map(lambda t: baixar(pasta, *t), tarefas))
 
@@ -97,6 +120,17 @@ def main():
     for q in BUSCAS:
         for vid, seg, canal, tit in ler(pasta, arq(q)):
             if canal in pos and CALMO.search(tit): por(vid, pos[canal], seg, tit)
+    # Curtos vão no fim, com duração 0 (é assim que o aplicativo os reconhece).
+    for c, i in pos.items():
+        nome = CANAIS[i][1]
+        if nome not in CURTOS: continue
+        k = 0
+        for vid, tit, cru in ler_curtos(pasta, c[1:] + '.UUSH'):
+            t = simples(tit)
+            if vid in vistos or len(t) < 4 or CURTO_FORA.search(tit) or FORA.search(tit) or not re.search(CURTOS[nome], tit, re.I): continue
+            if any(n in t for n in NOMES_FORA) or (nome in SO_CALMOS and not CALMO.search(cru)): continue
+            vistos.add(vid)
+            videos.append([vid, i, 0, tit[:110]] + ([k] if k < 5 else [])); k += 1
     with ThreadPoolExecutor(24) as ex:
         ruins = {v[0] for v, b in zip(videos, ex.map(lambda v: bloqueado(v[0]), videos)) if b}
     total = {n: sum(v[0] in ruins and v[1] == i for v in videos) for i, (_, n, _) in enumerate(CANAIS)}
@@ -107,7 +141,7 @@ def main():
     canais = json.dumps([[*c, 1] if c[1] in SO_CALMOS else list(c) for c in CANAIS], ensure_ascii=False, separators=(',', ':'))
     destino.write_text(f'{{"canais":{canais},\n"fora":{json.dumps(NOMES_FORA)},\n"videos":[\n{corpo}\n]}}\n', 'utf-8', newline='\n')
     print(len(videos), 'vídeos de', len(CANAIS), 'canais;', destino.stat().st_size // 1024, 'KB')
-    for i, (_, n, _) in enumerate(CANAIS): print(f'  {n}: {sum(v[1] == i for v in videos)}', end='')
+    for i, (_, n, _) in enumerate(CANAIS): print(f'  {n}: {sum(v[1] == i and v[2] > 0 for v in videos)} + {sum(v[1] == i and not v[2] for v in videos)} curtos;', end='')
     print()
 
 if __name__ == '__main__': main()

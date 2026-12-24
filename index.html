@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Cantinho dos Vídeos</title>
-<meta name="theme-color" content="#FFF4E3">
+<meta name="theme-color" id="tint" content="#FFF4E3">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cantinho">
@@ -46,6 +46,10 @@ body[data-view=grid] #vGrid,body[data-view=gate] #vGate,body[data-view=parents] 
 .card::after{content:"";position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;
   background:var(--coral) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 6.5v11l9-5.5z'/%3E%3C/svg%3E") center/60% no-repeat;
   box-shadow:0 3px 8px rgba(0,0,0,.25)}
+/* vídeos curtos (em pé): dois lado a lado no lugar de uma capa deitada */
+.pair{display:flex;justify-content:center;gap:16px;aspect-ratio:16/9}
+.pair .card{flex:0 0 calc(50% - 8px);width:auto;height:100%;aspect-ratio:auto}
+.pair .card img{transform:scale(1.5)}   /* a capa vem com laterais borradas; o zoom deixa só o vídeo em pé */
 /* figurinhas dos grupos */
 #groups{display:flex;flex-wrap:wrap;gap:10px 9px;padding:8px 18px 6px;justify-content:center}
 #groups button{width:60px;height:60px;border-radius:50%;background:#fff;border:4px solid #fff;font-size:30px;line-height:1;display:grid;place-items:center;
@@ -69,9 +73,11 @@ body.night[data-view=grid] #ver{color:#B9AED6}
 #empty b{display:block;color:var(--ink);font-size:1.25rem;margin-bottom:8px}
 
 /* ---------- player ---------- */
-#vPlayer{position:fixed;inset:0;background:#000;visibility:hidden;pointer-events:none;z-index:5;touch-action:none}
+#vPlayer{position:fixed;inset:0;background:#000;visibility:hidden;pointer-events:none;z-index:5;touch-action:none;overflow:hidden}
 body[data-view=player] #vPlayer{visibility:visible;pointer-events:auto}
-#stage{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);aspect-ratio:16/9}
+#stage{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(100vw,177.78vh);height:min(56.25vw,100vh)}   /* o tamanho certo vem de fit() */
+#vPlayer[data-turn="1"] #stage{transform:translate(-50%,-50%) rotate(90deg)}
+#vPlayer[data-turn="1"] .big{transform:rotate(90deg)}
 #stage iframe{width:100%;height:100%;border:0;display:block}
 .band{position:absolute;display:none;z-index:2}
 #vPlayer[data-state=needtap] .band{display:block}
@@ -189,6 +195,14 @@ input[type=time]{border:1.5px solid var(--line);border-radius:12px;padding:9px 1
 .hit .do{display:flex;gap:8px;padding:0 12px 12px;margin-top:auto}
 .hit .do .btn{flex:1;padding:11px 8px}
 .hit .do .btn.ok{background:#1B8A70;opacity:1}
+/* escolha entre curtos e longos */
+#lens{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#F0E7D6;border-radius:14px;padding:4px;margin:12px 0 0}
+#lens button{border-radius:11px;padding:11px 4px;font-size:.95rem;font-weight:600}
+#lens button[aria-pressed=true]{background:var(--ink);color:#fff}
+#found.up{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+#found.up .pic{aspect-ratio:9/16}
+#found.up .do{flex-direction:column}
+#found:not(.up) .short .pic img{object-fit:contain;background:#1B1430}
 .more{display:flex;flex-direction:column;align-items:center;gap:12px;margin:20px 0 0}
 details{font-size:.92rem;line-height:1.5;color:var(--soft)}
 details summary{font-weight:700;color:var(--ink);cursor:pointer}
@@ -313,6 +327,7 @@ details p{margin:10px 0 0}
     <section class="box">
       <h2>Opções</h2>
       <label class="opt"><input type="checkbox" id="autoNext"> Ao terminar um vídeo, tocar o próximo da lista</label>
+      <label class="opt"><input type="checkbox" id="turn"> Encher a tela: com o celular em pé, os vídeos longos abrem deitados</label>
       <div class="btns">
         <button class="btn alt" id="changePin">Trocar PIN</button>
         <button class="btn alt" id="export">Salvar cópia da lista</button>
@@ -336,6 +351,7 @@ details p{margin:10px 0 0}
   <div class="wrap">
     <header><h1>Descobrir vídeos</h1><button class="btn" id="exitFind">Voltar</button></header>
     <input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Buscar: dormir, sapo, Noé, Miffy…" aria-label="Buscar vídeos">
+    <div id="lens" role="group" aria-label="Tamanho do vídeo"></div>
     <div id="chips" role="group" aria-label="Tipo de vídeo"></div>
     <p id="findMsg" class="msg" role="status" style="margin:0 0 10px"></p>
     <div id="found"></div>
@@ -352,7 +368,7 @@ details p{margin:10px 0 0}
 <script>
 (() => {
 'use strict';
-const VERSION = '2.1';   // aumentar a cada publicação
+const VERSION = '2.2';   // aumentar a cada publicação
 document.getElementById('ver').textContent = 'v' + VERSION;
 const KEY = 'cantinho.v1';
 const $ = s => document.querySelector(s);
@@ -377,6 +393,27 @@ uniq();
 const store = () => { uniq(); localStorage.setItem(KEY, JSON.stringify(S)); };
 const save = () => { if (S.sync) S.dirty = true; store(); queuePush(); };
 const visible = () => S.videos.filter(v => !v.bad);
+
+/* ---------- curto (em pé) ou longo (deitado) ----------
+   FM = { id: 1 curto, 0 longo }. Fica só no aparelho, fora da lista sincronizada: cada aparelho descobre sozinho. */
+const FM_KEY = 'cantinho.formato';
+const FM = (() => { try { return JSON.parse(localStorage.getItem(FM_KEY)) || {}; } catch { return {}; } })();
+const isShort = id => FM[id] === 1;   // enquanto não se sabe, vale como longo
+function setShort(id, short) {
+  const n = short ? 1 : 0; if (FM[id] === n) return false;
+  FM[id] = n; try { localStorage.setItem(FM_KEY, JSON.stringify(FM)); } catch {}
+  return true;
+}
+let learning = false;
+async function learnShorts() {   // vídeos que já estavam na lista antes desta versão ou vieram de outro aparelho
+  if (learning) return; learning = true;
+  try {
+    const keep = new Set(S.videos.map(v => v.id)); for (const id of Object.keys(FM)) if (!keep.has(id) && id !== current) delete FM[id];
+    const todo = S.videos.filter(v => !(v.id in FM)).map(v => v.id);
+    for (let i = 0; i < todo.length; i += 6) await Promise.all(todo.slice(i, i + 6).map(fetchInfo));
+    if (todo.some(isShort) && document.body.dataset.view === 'grid') renderGrid();
+  } finally { learning = false; }
+}
 
 /* ---------- grupos por figurinhas ----------
    v.g = grupo escolhido pelos pais ('' = sem grupo). Sem v.g, vale o da playlist; sem os dois, o app deduz pelo título. */
@@ -432,7 +469,10 @@ function kidList() {
   const some = group ? all.filter(v => groupOf(v) === group) : all;
   return some.length ? some : all;
 }
-const show = name => { document.body.dataset.view = name; };
+const show = name => {
+  document.body.dataset.view = name;
+  $('#tint').content = name === 'player' ? '#000000' : '#FFF4E3';   // a faixa do relógio do iPhone acompanha o vídeo
+};
 function rerender() {
   const v = document.body.dataset.view;
   if (v === 'grid') renderGrid(); else if (v === 'parents') renderParents();
@@ -501,6 +541,7 @@ function pull() {
       if (merge || !(o.doc && o.doc.v >= DOC)) { lastDoc = null; queuePush(); } else lastDoc = docOf();   // lista do app antigo: regrava com os grupos
       store();
       if (docOf() !== before) rerender();
+      learnShorts();
       return 'ok';
     } catch { return null; }
   })().finally(() => { pullP = null; });
@@ -536,6 +577,7 @@ function renderGrid() {
   document.body.classList.toggle('night', night);
   renderGroups(night);
   const list = kidList();
+  let pair = null;
   $('#empty').hidden = list.length > 0;
   for (const v of list) {
     const b = document.createElement('button');
@@ -543,7 +585,9 @@ function renderGrid() {
     const img = new Image(); img.src = thumb(v.id); img.alt = ''; img.loading = 'lazy'; img.draggable = false;
     b.append(img);
     b.addEventListener('click', () => { preview = false; hist = [v.id]; pos = 0; play(v.id); });
-    g.append(b);
+    if (!isShort(v.id)) { g.append(b); continue; }
+    if (!pair) { pair = document.createElement('div'); pair.className = 'pair'; g.append(pair); }
+    pair.append(b); if (pair.children.length === 2) pair = null;
   }
 }
 
@@ -564,8 +608,20 @@ window.onYouTubeIframeAPIReady = () => {
 };
 (() => { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s); })();
 
+/* Tela cheia. Curto: em pé, enche a tela (corta um pouco das laterais em celular comprido). Longo com o celular em pé:
+   deitado, como na tela cheia do YouTube, sem cortar nada. */
+function fit() {
+  const W = pv.clientWidth, H = pv.clientHeight; if (!W || !H) return;
+  const short = isShort(current), turn = !short && H > W && S.turn !== false, r = short ? 9 / 16 : 16 / 9;
+  const [a, b] = turn ? [H, W] : [W, H], inside = Math.min(a, b * r), full = Math.max(a, b * r);
+  const w = short && full / inside <= 1.35 ? full : inside, st = $('#stage').style;
+  st.width = w + 'px'; st.height = w / r + 'px'; pv.dataset.turn = turn ? 1 : 0;
+}
+new ResizeObserver(fit).observe(pv);
+
 function play(id) {
-  current = id; finishing = false;
+  current = id; finishing = false; fit();
+  if (!(id in FM)) fetchInfo(id).then(() => { if (current === id) fit(); });
   setState('loading'); show('player');
   if (!ready) { pending = id; return; }
   if (check && check.cancel) check.cancel();   // ela tocou num vídeo durante a atualização das playlists
@@ -628,7 +684,10 @@ function goHome() {
 // O próximo é sorteado (sem repetir os vistos há pouco); o anterior vem do histórico do que ela já viu.
 let hist = [], pos = 0;
 function step(dir) {
-  const ok = kidList().map(v => v.id), good = id => id !== current && ok.includes(id);
+  let ok = kidList().map(v => v.id);
+  const same = ok.filter(id => isShort(id) === isShort(current));   // curto puxa curto, longo puxa longo: o celular não precisa ficar virando
+  if (same.some(id => id !== current)) ok = same;
+  const good = id => id !== current && ok.includes(id);
   if (dir < 0) { for (let p = pos - 1; p >= 0; p--) if (good(hist[p])) { pos = p; return hist[p]; } return null; }
   for (let p = pos + 1; p < hist.length; p++) if (good(hist[p])) { pos = p; return hist[p]; }
   const recent = hist.slice(-Math.max(1, Math.floor(ok.length / 2)));
@@ -647,8 +706,10 @@ pv.addEventListener('pointercancel', () => { swipe = null; });
 pv.addEventListener('pointerup', e => {
   if (!swipe || !current) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y; swipe = null;
-  if (Math.abs(dy) < 60 || Math.abs(dy) < Math.abs(dx) * 1.5) return;
-  swipedAt = Date.now(); skip(dy < 0 ? 1 : -1);
+  // Com o vídeo deitado, "para cima" depende de como ela segura o celular: vale em pé (dy) e virado (dx).
+  const go = Math.abs(dy) >= 60 && Math.abs(dy) >= Math.abs(dx) * 1.5 ? -dy : pv.dataset.turn === '1' && Math.abs(dx) >= 60 && Math.abs(dx) >= Math.abs(dy) * 1.5 ? dx : 0;
+  if (!go) return;
+  swipedAt = Date.now(); skip(go > 0 ? 1 : -1);
 });
 pv.addEventListener('click', e => { if (Date.now() - swipedAt < 500) { e.stopPropagation(); e.preventDefault(); } }, true);
 
@@ -892,7 +953,7 @@ function saveNight() {
 for (const id of ['#nightOn', '#nightFrom', '#nightTo']) $(id).addEventListener('change', saveNight);
 
 function renderParents() {
-  $('#autoNext').checked = !!S.autoNext;
+  $('#autoNext').checked = !!S.autoNext; $('#turn').checked = S.turn !== false;
   $('#count').textContent = S.videos.length;
   renderLists(); renderSync(); renderSummary(); renderNight();
   const ul = $('#list'); ul.replaceChildren();
@@ -967,11 +1028,11 @@ function parseId(s) {
   } catch { return null; }
 }
 
-/* Título pelo oEmbed do YouTube. 401/403 = não permite incorporar; 400/404 = não existe. */
+/* Título e formato pelo oEmbed do YouTube: no endereço /shorts/, só os curtos voltam mais altos que largos. 401/403 = não permite incorporar; 400/404 = não existe. */
 async function fetchInfo(id) {
   try {
-    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
-    if (r.ok) return { title: (await r.json()).title };
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/shorts/' + id));
+    if (r.ok) { const o = await r.json(); setShort(id, o.height > o.width); return { title: o.title }; }
     if (r.status === 401 || r.status === 403) return { blocked: true };
     if (r.status === 400 || r.status === 404) return { missing: true };
   } catch {}
@@ -1048,6 +1109,7 @@ function syncAll() {
     return tot;
   })().finally(() => {
     syncP = null; lastSync = Date.now();
+    learnShorts();
     const view = document.body.dataset.view;
     if (view === 'grid') renderGrid(); else if (view === 'parents') renderParents();
   });
@@ -1121,13 +1183,13 @@ async function loadCat() {
   try {
     const r = await fetch('catalogo.json'); if (!r.ok) throw 0;
     const o = await r.json(); banned = o.fora || [];
-    const chans = o.canais.map(([id, name, g, soft]) => ({ id, name, g, soft, all: [], news: [] }));
+    const chans = o.canais.map(([id, name, g, soft]) => ({ id, name, g, soft, all: [], news: [], newShorts: [] }));
     for (const [id, c, secs, title, n] of o.videos) {
-      const v = { id, secs, title, ch: chans[c], g: guess(title, chans[c].g) };
+      const v = { id, secs, short: !secs, title, ch: chans[c], g: guess(title, chans[c].g) };
       v.key = plain(`${title} ${v.ch.name} ${GROUPS.find(x => x.id === v.g).name}`);
-      v.ch.all.push(v); if (n !== undefined) v.ch.news[n] = v;
+      v.ch.all.push(v); if (n !== undefined) v.ch[secs ? 'news' : 'newShorts'][n] = v;
     }
-    for (const c of chans) c.news = c.news.filter(Boolean);
+    for (const c of chans) { c.news = c.news.filter(Boolean); c.newShorts = c.newShorts.filter(Boolean); }
     cat = chans;
     return true;
   } catch { return false; }
@@ -1136,7 +1198,10 @@ async function loadCat() {
 function mix(pick) {
   const have = new Set(S.videos.map(v => v.id)), day = dayKey();
   const luck = s => { let h = 7; for (const c of day + s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 1000; };
-  const rows = cat.map(c => ({ l: pick(c), w: c.all.filter(v => have.has(v.id)).length * 1000 + luck(c.id) })).sort((a, b) => b.w - a.w).map(x => x.l);
+  const rows = cat.flatMap(c => {   // curtos e longos do mesmo canal entram em filas separadas, para virem intercalados
+    const l = pick(c), w = c.all.filter(v => have.has(v.id)).length * 1000 + luck(c.id);
+    return [{ l: l.filter(v => !v.short), w }, { l: l.filter(v => v.short), w: w - .5 }];
+  }).sort((a, b) => b.w - a.w).map(x => x.l);
   const out = [];
   for (let i = 0, more = true; more; i++) { more = false; for (const l of rows) if (l[i]) { out.push(l[i]); more = true; } }
   return out;
@@ -1145,11 +1210,18 @@ let justAdded = new Set();
 function results() {
   const words = plain($('#q').value).split(/\s+/).filter(Boolean);
   const have = new Set(S.videos.map(v => v.id)), no = new Set(S.no);
-  const ok = v => !no.has(v.id) && (justAdded.has(v.id) || !have.has(v.id)) && words.every(w => v.key.includes(w));
-  return chip === 'novos' ? mix(c => (fresh[c.id] || c.news).filter(ok))
+  const ok = v => (!S.len || !!v.short === (S.len === 'curto')) && !no.has(v.id) && (justAdded.has(v.id) || !have.has(v.id)) && words.every(w => v.key.includes(w));
+  return chip === 'novos' ? mix(c => [...(fresh[c.id] || c.news), ...c.newShorts].filter(ok))
     : mix(c => c.all.filter(v => (chip === 'todos' || v.g === chip || (chip === 'crista' && c.g === 'crista')) && ok(v)));
 }
+const LENS = [{ id: '', name: 'Todos' }, { id: 'curto', name: '📱 Curtos' }, { id: 'longo', name: '📺 Longos' }];
 function renderFind() {
+  const lens = $('#lens'); lens.replaceChildren();
+  for (const l of LENS) {
+    const b = document.createElement('button'); b.textContent = l.name; b.setAttribute('aria-pressed', l.id === (S.len || ''));
+    b.addEventListener('click', () => { S.len = l.id; store(); page = 24; sayFind(''); renderFind(); if (chip === 'novos') loadFresh(); });
+    lens.append(b);
+  }
   const bar = $('#chips'); bar.replaceChildren();
   for (const c of CHIPS) {
     const b = document.createElement('button'); b.textContent = `${c.icon} ${c.name}`; b.setAttribute('aria-pressed', c.id === chip);
@@ -1159,22 +1231,23 @@ function renderFind() {
   const q = $('#q').value.trim();
   $('#ytLink').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q || 'desenho cristão infantil baixo estímulo');
   $('#ytLink').textContent = q ? `Procurar “${q}” no YouTube` : 'Procurar no YouTube';
-  const box = $('#found'); box.replaceChildren();
+  const box = $('#found'); box.replaceChildren(); box.classList.toggle('up', S.len === 'curto');
   if (!cat) return;
   const all = results();
   for (const v of all.slice(0, page)) box.append(hit(v));
   $('#moreBtn').hidden = all.length <= page;
-  if (!all.length) sayFind(q ? 'Não achei nada com essas palavras. Tente outra ou procure no YouTube pelo botão abaixo.' : 'Você já viu tudo daqui.');
+  if (!all.length) sayFind(S.len ? `Não há vídeos ${S.len}s aqui. Toque em “Todos” ou escolha outro grupo.`
+    : q ? 'Não achei nada com essas palavras. Tente outra ou procure no YouTube pelo botão abaixo.' : 'Você já viu tudo daqui.');
 }
 const mins = s => s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function hit(v) {
-  const d = document.createElement('article'); d.className = 'hit';
+  const d = document.createElement('article'); d.className = v.short ? 'hit short' : 'hit';
   const pic = document.createElement('button'); pic.className = 'pic'; pic.setAttribute('aria-label', 'Ver antes: ' + v.title);
   const img = new Image(); img.src = thumb(v.id); img.alt = ''; img.loading = 'lazy';
   const see = document.createElement('b'); see.textContent = '▶ Ver';
   pic.append(img, see);
-  if (v.secs) { const e = document.createElement('em'); e.textContent = mins(v.secs); pic.append(e); }
-  pic.addEventListener('click', () => { sayFind(''); preview = true; play(v.id); });
+  if (v.secs || v.short) { const e = document.createElement('em'); e.textContent = v.short ? 'Curto' : mins(v.secs); pic.append(e); }
+  pic.addEventListener('click', () => { sayFind(''); preview = true; setShort(v.id, v.short); play(v.id); });
   const t = document.createElement('p'); t.textContent = v.title;
   const ch = document.createElement('button'); ch.className = 'ch'; ch.textContent = v.ch.name; ch.setAttribute('aria-label', 'Ver só vídeos de ' + v.ch.name);
   ch.addEventListener('click', () => { $('#q').value = v.ch.name; chip = 'todos'; page = 24; sayFind(''); renderFind(); $('#vFind').scrollTop = 0; });
@@ -1197,7 +1270,8 @@ function hit(v) {
 /* Últimos vídeos de cada canal, direto do YouTube. Guarda por 12 horas. */
 const FR_KEY = 'cantinho.novidades';
 function loadFresh(back) {
-  if (freshRun) return freshRun.then(() => back && loadFresh(true));   // a busca anterior está parando: retoma em seguida
+  if (S.len === 'curto') return;   // novidades curtas vêm do catálogo: a lista ao vivo do YouTube traz muita propaganda
+  if (freshRun) return freshRun.then(() => loadFresh(back));   // a busca anterior pode estar parando: retoma em seguida
   freshRun = (async () => {
     let saved = {}; try { saved = JSON.parse(localStorage.getItem(FR_KEY)) || {}; } catch {}
     const use = (c, l) => { fresh[c.id] = l.map(([id, title]) => c.all.find(v => v.id === id) || { id, title, ch: c, g: guess(title, c.g), key: plain(`${title} ${c.name}`) }); };
@@ -1206,7 +1280,7 @@ function loadFresh(back) {
     if (!back) renderFind();
     let n = 0;
     for (const c of todo) {
-      if (document.body.dataset.view !== 'find' || chip !== 'novos') break;   // continua quando voltar
+      if (document.body.dataset.view !== 'find' || chip !== 'novos' || S.len === 'curto') break;   // continua quando voltar
       sayFind(`Buscando novidades nos canais… ${++n} de ${todo.length}`);
       const ids = await fetchPlaylist('UULF' + c.id.slice(2));   // UULF = vídeos do canal, sem os Shorts
       if (!ids) continue;
@@ -1219,7 +1293,7 @@ function loadFresh(back) {
       use(c, l); saved[c.id] = { t: Date.now(), l };
       try { localStorage.setItem(FR_KEY, JSON.stringify(saved)); } catch {}
     }
-    if (document.body.dataset.view === 'find' && chip === 'novos') { sayFind(''); if (todo.length && $('#vFind').scrollTop < 200) renderFind(); }   // não troca os cartões no meio da leitura
+    if (document.body.dataset.view === 'find' && chip === 'novos' && S.len !== 'curto') { sayFind(''); if (todo.length && $('#vFind').scrollTop < 200) renderFind(); }   // não troca os cartões no meio da leitura
   })().catch(() => {}).finally(() => { freshRun = null; });
   return freshRun;
 }
@@ -1237,6 +1311,7 @@ $('#q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() =
 $('#add').addEventListener('click', addVideo);
 $('#link').addEventListener('keydown', e => { if (e.key === 'Enter') addVideo(); });
 $('#autoNext').addEventListener('change', e => { S.autoNext = e.target.checked; save(); });
+$('#turn').addEventListener('change', e => { S.turn = e.target.checked; store(); });
 $('#changePin').addEventListener('click', () => openGate('create', 'parents'));
 $('#exitParents').addEventListener('click', () => { renderGrid(); show('grid'); });
 
@@ -1282,7 +1357,7 @@ $('#file').addEventListener('change', async e => {
 
 /* ---------- início ---------- */
 renderGrid();
-boot = pull();
+boot = pull(); boot.then(learnShorts);
 flushStats();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
